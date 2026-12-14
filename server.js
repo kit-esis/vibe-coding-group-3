@@ -61,8 +61,27 @@ function validatePoi(body) {
   return { poi: { title, description, address, author, lat, lng } };
 }
 
-app.get("/", (_req, res) => res.render("index", { title: "Köln entdecken" }));
-app.get("/health", (_req, res) => res.status(200).send("OK"));
+app.get("/", (_req, res) => {
+  res.render("index", { title: "Köln entdecken" }, (error, html) => {
+    if (error) {
+      console.error("Startseite konnte nicht gerendert werden:", error);
+      return res.status(500).type("html").send(
+        "<!doctype html><html lang='de'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>StadtApp – Startfehler</title><body style='font:16px system-ui;max-width:620px;margin:12vh auto;padding:24px;color:#24352b'><h1>Die StadtApp startet gerade nicht richtig.</h1><p>Der Server ist erreichbar, konnte aber die Startseite nicht laden. Bitte Server-Logs prüfen und anschließend neu laden.</p></body></html>"
+      );
+    }
+    res.type("html").send(html);
+  });
+});
+app.get("/health", async (_req, res) => {
+  try {
+    await ensureStore();
+    await fs.access(dataDir);
+    res.status(200).json({ status: "ok", service: "koeln-stadtapp" });
+  } catch (error) {
+    console.error("Healthcheck fehlgeschlagen:", error);
+    res.status(503).json({ status: "error" });
+  }
+});
 
 app.get("/api/pois", async (_req, res, next) => {
   try { res.json(await readPois()); } catch (error) { next(error); }
@@ -118,7 +137,10 @@ app.get("/api/reverse-geocode", async (req, res, next) => {
     lastNominatimRequest = Date.now();
     const url = new URL("https://nominatim.openstreetmap.org/reverse");
     url.search = new URLSearchParams({ format: "jsonv2", lat: String(lat), lon: String(lon), zoom: "18", addressdetails: "1" }).toString();
-    const response = await fetch(url, { headers: { "User-Agent": "KoelnStadtApp/1.0 (community POI map)" } });
+    const response = await fetch(url, {
+      headers: { "User-Agent": "KoelnStadtApp/1.0 (community POI map)" },
+      signal: AbortSignal.timeout(8000)
+    });
     if (!response.ok) return res.status(502).json({ error: "Die Adresse konnte gerade nicht ermittelt werden." });
     const result = await response.json();
     res.json({ address: result.display_name || "" });
@@ -127,7 +149,11 @@ app.get("/api/reverse-geocode", async (req, res, next) => {
 
 app.use((err, _req, res, _next) => {
   console.error("StadtApp-Fehler:", err);
-  res.status(500).json({ error: "Ein Serverfehler ist aufgetreten." });
+  if (res.headersSent) return;
+  const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+  res.status(status).json({
+    error: status === 400 ? "Die Anfrage enthält ungültige Daten." : "Ein Serverfehler ist aufgetreten."
+  });
 });
 
 const port = process.env.PORT || 3000;
