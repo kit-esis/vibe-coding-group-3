@@ -177,6 +177,30 @@ app.delete("/api/pois/:id", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+// Routenberechnung mit den öffentlichen OSRM-Profilen von routing.openstreetmap.de.
+app.get("/api/route", async (req, res, next) => {
+  try {
+    const profiles = {
+      walking: "routed-foot", cycling: "routed-bike", driving: "routed-car"
+    };
+    const mode = cleanText(req.query.mode, 20);
+    const startLat = Number(req.query.startLat), startLon = Number(req.query.startLon);
+    const endLat = Number(req.query.endLat), endLon = Number(req.query.endLon);
+    if (!profiles[mode] || ![startLat,startLon,endLat,endLon].every(Number.isFinite) ||
+        startLat < -90 || startLat > 90 || endLat < -90 || endLat > 90 ||
+        startLon < -180 || startLon > 180 || endLon < -180 || endLon > 180) {
+      return res.status(400).json({error:"Ungültige Routendaten oder Verkehrsmittel."});
+    }
+    const url = new URL("https://routing.openstreetmap.de/" + profiles[mode] + "/route/v1/driving/" + startLon + "," + startLat + ";" + endLon + "," + endLat);
+    url.search = new URLSearchParams({overview:"full",geometries:"geojson",steps:"false"}).toString();
+    const response = await fetch(url,{headers:{"User-Agent":"KoelnStadtApp/1.0 (OSRM route planner)"},signal:AbortSignal.timeout(15000)});
+    if (!response.ok) return res.status(502).json({error:"Der Routing-Dienst ist gerade nicht erreichbar."});
+    const data = await response.json();
+    if (data.code !== "Ok" || !data.routes?.length) return res.status(404).json({error:"Für dieses Ziel wurde keine Route gefunden."});
+    res.json({geometry:data.routes[0].geometry,distance:data.routes[0].distance,duration:data.routes[0].duration});
+  } catch (error) { next(error); }
+});
+
 // Orts- und Adresssuche über Nominatim, auf das Kölner Stadtgebiet begrenzt.
 app.get("/api/search", async (req, res, next) => {
   try {
