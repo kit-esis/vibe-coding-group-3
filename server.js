@@ -51,6 +51,8 @@ function validatePoi(body) {
   const description = cleanText(body.description, 2000);
   const address = cleanText(body.address, 300);
   const author = cleanText(body.author, 100);
+  const allowedCategories = ["Essen & Trinken", "Kultur", "Natur", "Freizeit", "Sonstiges"];
+  const category = allowedCategories.includes(body.category) ? body.category : "Sonstiges";
   const lat = Number(body.lat);
   const lng = Number(body.lng);
 
@@ -58,7 +60,7 @@ function validatePoi(body) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
     return { error: "Die ausgewählte Kartenposition ist ungültig." };
   }
-  return { poi: { title, description, address, author, lat, lng } };
+  return { poi: { title, description, address, author, category, lat, lng } };
 }
 
 app.get("/", (_req, res) => {
