@@ -8,7 +8,7 @@ app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use(express.json({ limit: "100kb" }));
 
-// Sämtliche persistenten App-Daten liegen im Docker-Volume /app/data.
+// Eine erweiterbare JSON-Datei für sämtliche persistenten App-Daten.
 const dataDir = path.join(__dirname, "data");
 const dataFile = path.join(dataDir, "app-data.json");
 
@@ -17,23 +17,29 @@ async function ensureStore() {
   try {
     await fs.access(dataFile);
   } catch {
-    await fs.writeFile(poisFile, "[]\n", { flag: "wx" });
+    await fs.writeFile(dataFile, JSON.stringify({ pois: [] }, null, 2) + "\n", { flag: "wx" });
   }
 }
 
-async function readPois() {
+async function readAppData() {
   await ensureStore();
-  const raw = await fs.readFile(poisFile, "utf8");
-  const pois = JSON.parse(raw);
-  if (!Array.isArray(pois)) throw new Error("POI-Datendatei hat ein ungültiges Format.");
-  return pois;
+  const data = JSON.parse(await fs.readFile(dataFile, "utf8"));
+  if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.pois)) {
+    throw new Error("App-Datendatei hat ein ungültiges Format.");
+  }
+  return data;
+}
+
+async function readPois() {
+  return (await readAppData()).pois;
 }
 
 async function writePois(pois) {
-  await ensureStore();
-  const tempFile = poisFile + ".tmp";
-  await fs.writeFile(tempFile, JSON.stringify(pois, null, 2) + "\n", "utf8");
-  await fs.rename(tempFile, poisFile);
+  const data = await readAppData();
+  data.pois = pois;
+  const tempFile = dataFile + ".tmp";
+  await fs.writeFile(tempFile, JSON.stringify(data, null, 2) + "\n", "utf8");
+  await fs.rename(tempFile, dataFile);
 }
 
 function cleanText(value, maxLength) {
@@ -48,9 +54,7 @@ function validatePoi(body) {
   const lat = Number(body.lat);
   const lng = Number(body.lng);
 
-  if (!title || !address || !author) {
-    return { error: "Bitte Titel, Adresse und Autor:in ausfüllen." };
-  }
+  if (!title || !address || !author) return { error: "Bitte Titel, Adresse und Autor:in ausfüllen." };
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
     return { error: "Die ausgewählte Kartenposition ist ungültig." };
   }
@@ -58,13 +62,10 @@ function validatePoi(body) {
 }
 
 app.get("/", (_req, res) => res.render("index", { title: "Köln entdecken" }));
-
 app.get("/health", (_req, res) => res.status(200).send("OK"));
 
 app.get("/api/pois", async (_req, res, next) => {
-  try {
-    res.json(await readPois());
-  } catch (error) { next(error); }
+  try { res.json(await readPois()); } catch (error) { next(error); }
 });
 
 app.post("/api/pois", async (req, res, next) => {
@@ -72,7 +73,8 @@ app.post("/api/pois", async (req, res, next) => {
     const checked = validatePoi(req.body || {});
     if (checked.error) return res.status(400).json({ error: checked.error });
     const pois = await readPois();
-    const poi = { id: crypto.randomUUID(), ...checked.poi, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const poi = { id: crypto.randomUUID(), ...checked.poi, createdAt: now, updatedAt: now };
     pois.push(poi);
     await writePois(pois);
     res.status(201).json(poi);
@@ -102,7 +104,8 @@ app.delete("/api/pois/:id", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-// Reverse-Geocoding über Nominatim. Die Anfrage läuft serverseitig mit User-Agent.
+// Reverse-Geocoding über Nominatim; Anfrage serverseitig mit User-Agent.
+let lastNominatimRequest = 0;
 app.get("/api/reverse-geocode", async (req, res, next) => {
   try {
     const lat = Number(req.query.lat);
@@ -110,11 +113,12 @@ app.get("/api/reverse-geocode", async (req, res, next) => {
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
       return res.status(400).json({ error: "Ungültige Koordinaten." });
     }
+    const wait = Math.max(0, 1100 - (Date.now() - lastNominatimRequest));
+    if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+    lastNominatimRequest = Date.now();
     const url = new URL("https://nominatim.openstreetmap.org/reverse");
     url.search = new URLSearchParams({ format: "jsonv2", lat: String(lat), lon: String(lon), zoom: "18", addressdetails: "1" }).toString();
-    const response = await fetch(url, {
-      headers: { "User-Agent": "KoelnStadtApp/1.0 (community POI map)" }
-    });
+    const response = await fetch(url, { headers: { "User-Agent": "KoelnStadtApp/1.0 (community POI map)" } });
     if (!response.ok) return res.status(502).json({ error: "Die Adresse konnte gerade nicht ermittelt werden." });
     const result = await response.json();
     res.json({ address: result.display_name || "" });
@@ -130,6 +134,6 @@ const port = process.env.PORT || 3000;
 ensureStore().then(() => {
   app.listen(port, "0.0.0.0", () => console.log(`Köln-StadtApp läuft auf Port ${port}`));
 }).catch(error => {
-  console.error("POI-Datenspeicher konnte nicht initialisiert werden:", error);
+  console.error("App-Datenspeicher konnte nicht initialisiert werden:", error);
   process.exit(1);
 });
