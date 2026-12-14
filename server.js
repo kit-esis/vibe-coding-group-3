@@ -245,6 +245,97 @@ app.delete("/api/pois/:id", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+
+// KI-Reiseführer:in – API-Key ausschließlich serverseitig aus der Umgebung lesen.
+app.post("/api/story/stream", async (req, res) => {
+  const apiKey = process.env.KI_API_KEY;
+  if (!apiKey) {
+    return res.status(503).json({ error: "Der KI-Reiseführer ist noch nicht eingerichtet. Bitte hinterlege das GitHub Secret KI_API_KEY und starte den Dienst neu." });
+  }
+  const body = req.body || {};
+  const title = cleanText(body.title, 120);
+  const description = cleanText(body.description, 2000);
+  const category = cleanText(body.category, 100);
+  const address = cleanText(body.address, 300);
+  const city = "Köln";
+  if (!title || !address) return res.status(400).json({ error: "Für die Geschichte fehlen Titel oder Adresse des Ortes." });
+
+  let upstream;
+  try {
+    upstream = await fetch("https://ki-toolbox.scc.kit.edu/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + apiKey,
+        "Content-Type": "application/json",
+        "Accept": "text/event-stream"
+      },
+      body: JSON.stringify({
+        model: "kit.glm-5.3",
+        stream: true,
+        temperature: 0.8,
+        max_tokens: 420,
+        messages: [
+          { role: "system", content: "Du bist eine charmante, unterhaltsame KI-Reiseführerin für Köln. Erzähle auf Deutsch eine kurze, lebendige Geschichte mit etwa 100 bis 150 Wörtern. Verknüpfe die bereitgestellten Ortsangaben kreativ, aber erfinde keine konkreten historischen Fakten, Jahreszahlen oder Ereignisse. Wenn Details unbekannt sind, erzähle atmosphärisch und kennzeichne Legenden als Legenden. Sprich das Publikum direkt an." },
+          { role: "user", content: "Erzähle eine kurze Geschichte zu diesem Ort in " + city + ". Titel: " + title + ". Beschreibung: " + (description || "Keine Beschreibung angegeben") + ". Kategorie: " + (category || "Nicht angegeben") + ". Adresse: " + address + "." }
+        ]
+      }),
+      signal: AbortSignal.timeout(60000)
+    });
+  } catch (error) {
+    return res.status(502).json({ error: "Der KI-Dienst ist momentan nicht erreichbar. Bitte versuche es später erneut." });
+  }
+  if (!upstream.ok || !upstream.body) {
+    let detail = "";
+    try { detail = (await upstream.text()).slice(0, 500); } catch {}
+    console.error("KI-Toolbox antwortete mit HTTP", upstream.status, detail);
+    return res.status(502).json({ error: upstream.status === 401 || upstream.status === 403
+      ? "Der KI-Dienst hat den API-Key abgelehnt. Bitte prüfe das GitHub Secret KI_API_KEY."
+      : "Die Geschichte konnte gerade nicht erstellt werden. Bitte versuche es später erneut." });
+  }
+
+  res.status(200);
+  res.set({
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache, no-transform",
+    "Connection": "keep-alive",
+    "X-Accel-Buffering": "no"
+  });
+  res.flushHeaders?.();
+  const reader = upstream.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\\n");
+      buffer = lines.pop() || "";
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) continue;
+        const payload = trimmed.slice(5).trim();
+        if (!payload || payload === "[DONE]") continue;
+        try {
+          const chunk = JSON.parse(payload);
+          const text = chunk.choices?.[0]?.delta?.content;
+          if (typeof text === "string" && text) res.write("data: " + JSON.stringify({ text }) + "\\n\\n");
+        } catch { /* Nicht-JSON-SSE-Zeilen ignorieren. */ }
+      }
+    }
+    res.write("data: [DONE]\\n\\n");
+    res.end();
+  } catch (error) {
+    console.error("KI-Stream unterbrochen:", error);
+    if (!res.writableEnded) {
+      res.write("data: " + JSON.stringify({ error: "Die Verbindung zur KI wurde unterbrochen. Bitte versuche es erneut." }) + "\\n\\n");
+      res.end();
+    }
+  } finally {
+    reader.releaseLock();
+  }
+});
+
 // Routenberechnung mit den öffentlichen OSRM-Profilen von routing.openstreetmap.de.
 app.get("/api/route", async (req, res, next) => {
   try {
