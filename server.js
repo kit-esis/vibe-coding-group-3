@@ -5,11 +5,10 @@ app.set("view engine", "ejs");
 
 app.get("/", (req, res) => {
   res.render("index", {
-    title: "Stadtapp",
-    message: "Hello World!"
+    title: "Köln entdecken"
   });
 });
 
 app.listen(3000, "0.0.0.0", () => {
-  console.log(`Server läuft auf Port 3000`);
+  console.log("Server läuft auf Port 3000");
 });
