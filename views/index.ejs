@@ -19,6 +19,15 @@
     .brand-copy { min-width:0; }.brand-name { margin:0;font-size:17px;line-height:1.2;font-weight:720;letter-spacing:-.025em; }.brand-subtitle { margin:3px 0 0;color:#748078;font-size:11px;letter-spacing:.07em;text-transform:uppercase; }
     .spacer { flex:1; }
     .poi-count { color:#718078;font-size:12px;white-space:nowrap; }
+    .global-search { position:relative;flex:0 1 390px;min-width:150px; }
+    .global-search input { width:100%;border:1px solid #dce5de;border-radius:10px;padding:10px 12px;font:inherit;font-size:13px;outline:none;background:#f8faf8; }
+    .global-search input:focus { border-color:#29965c;box-shadow:0 0 0 3px #29965c1c; }
+    .search-results { position:absolute;z-index:1500;top:calc(100% + 9px);left:0;right:0;max-height:min(65vh,520px);overflow:auto;background:white;border:1px solid #e1e8e2;border-radius:13px;box-shadow:0 8px 28px #16271d24;display:none;padding:8px; }
+    .search-results.open { display:block; }.search-group-title { padding:7px 8px 5px;color:#748078;font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase; }
+    .search-result { display:block;width:100%;border:0;border-radius:9px;padding:9px 8px;text-align:left;background:white;cursor:pointer;color:#24352b; }.search-result:hover { background:#f0f6f1; }
+    .search-result strong { display:block;font-size:12px; }.search-result span { display:block;margin-top:3px;color:#7a867e;font-size:10px;line-height:1.35; }.search-empty { padding:10px;color:#7a867e;font-size:11px; }
+    .places-sidebar { position:absolute;z-index:550;left:16px;top:16px;bottom:16px;width:min(330px,calc(100% - 32px));display:flex;flex-direction:column;background:#fffffffa;border:1px solid #e1e8e2;border-radius:15px;box-shadow:0 5px 22px #16271d20;transform:translateX(calc(-100% - 24px));transition:transform .2s ease;overflow:hidden; }
+    .places-sidebar.open { transform:translateX(0); }.places-head { display:flex;align-items:center;justify-content:space-between;padding:14px 15px;border-bottom:1px solid #edf1ed; }.places-head strong { font-size:14px; }.places-list { overflow:auto;padding:7px; }.place-item { display:block;width:100%;padding:11px;border:0;border-radius:10px;text-align:left;background:white;cursor:pointer; }.place-item:hover { background:#f0f6f1; }.place-item strong { display:block;font-size:12px;color:#24352b; }.place-item span { display:block;margin-top:4px;color:#78847c;font-size:10px;line-height:1.4; }.places-empty { padding:14px;color:#78847c;font-size:12px;line-height:1.5; }
     .filter-panel { position:absolute;z-index:700;right:16px;top:16px;width:min(290px,calc(100% - 32px));max-height:min(65vh,460px);overflow:auto;padding:14px;background:#fff;border:1px solid #e1e8e2;border-radius:14px;box-shadow:0 6px 24px #16271d22;display:none; }
     .filter-panel.open { display:block; }.filter-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-size:13px;font-weight:750; }.filter-list { display:grid;gap:8px; }.filter-option { display:flex;align-items:center;gap:9px;font-size:12px;color:#34443a;cursor:pointer; }.filter-option input { accent-color:#16794a; }.filter-swatch { display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;color:white;font-size:15px; }
     .filter-actions { display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid #edf1ed; }.filter-actions button { border:0;background:transparent;color:#16794a;font:inherit;font-size:11px;font-weight:700;cursor:pointer; }
@@ -29,8 +38,7 @@
     main { position:relative;flex:1;min-height:0; } #map { position:absolute;inset:0;background:#e9eee9; }
     .map-note { position:absolute;z-index:500;left:16px;top:16px;padding:10px 13px;border:1px solid #e1e8e2;border-radius:12px;background:#ffffffef;box-shadow:0 4px 18px #16271d17;pointer-events:none; }
     .map-note strong { display:block;font-size:13px; }.map-note span { display:block;margin-top:3px;color:#758078;font-size:11px; }
-    .search-panel { position:absolute;z-index:500;left:16px;top:88px;width:min(310px,calc(100% - 32px));padding:9px;background:#ffffffef;border:1px solid #e1e8e2;border-radius:12px;box-shadow:0 4px 18px #16271d17; }
-    .search-panel input { width:100%;border:0;outline:0;background:transparent;padding:4px 5px;font:inherit;font-size:13px;color:#17211d; }
+    
     .poi-marker-dot { display:grid;place-items:center;width:31px;height:31px;border:2px solid white;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);box-shadow:0 1px 6px #17211d80;color:white;font-size:16px; }
     .poi-marker-dot span { transform:rotate(45deg);line-height:1; }
     .field select { width:100%;border:1px solid #dce5de;border-radius:10px;padding:11px 12px;font:inherit;font-size:14px;color:#17211d;background:#fff; }
@@ -43,7 +51,8 @@
     .field { margin:13px 0; }.field label { display:block;margin-bottom:6px;color:#34443a;font-size:12px;font-weight:700; }.field input,.field textarea { width:100%;border:1px solid #dce5de;border-radius:10px;padding:11px 12px;font:inherit;font-size:14px;color:#17211d;background:#fff;outline:none; }.field input:focus,.field textarea:focus { border-color:#29965c;box-shadow:0 0 0 3px #29965c1c; }.field textarea { min-height:86px;resize:vertical; }.field-hint { margin:5px 0 0;color:#87928a;font-size:11px; }
     .modal-actions { display:flex;justify-content:flex-end;gap:8px;margin-top:20px; }.form-error { display:none;margin-top:10px;padding:9px 11px;background:#fff1f0;color:#b42318;border-radius:9px;font-size:12px; }.form-error.show { display:block; }
     .mode-banner { position:absolute;z-index:600;left:50%;top:16px;transform:translateX(-50%);display:none;max-width:calc(100% - 24px);padding:10px 15px;border-radius:999px;background:#173d2b;color:white;box-shadow:0 4px 16px #10201535;font-size:12px;font-weight:650;text-align:center; }.mode-banner.show { display:block; }
-    @media(max-width:600px) { .topbar{flex-basis:60px;gap:9px;padding-inline:12px}.brand-mark{width:35px;height:35px}.brand-name{font-size:16px}.brand-subtitle{font-size:9px}.poi-count{font-size:10px}.primary-btn{padding:9px 11px;font-size:12px}.map-note{left:12px;top:12px;padding:9px 11px}.modal{padding:19px;border-radius:16px}.mode-banner{top:12px;font-size:11px} }
+    @media(max-width:760px) { .topbar{flex-wrap:wrap;flex-basis:auto;min-height:60px;padding-block:8px;gap:7px}.global-search{order:5;flex:1 0 100%;}.poi-count{margin-left:auto}.topbar .secondary-btn,.topbar .primary-btn{padding:8px 9px;font-size:11px} }
+    @media(max-width:600px) { .topbar{flex-basis:auto;gap:9px;padding-inline:12px}.brand-mark{width:35px;height:35px}.brand-name{font-size:16px}.brand-subtitle{font-size:9px}.poi-count{font-size:10px}.primary-btn{padding:9px 11px;font-size:12px}.map-note{left:12px;top:12px;padding:9px 11px}.modal{padding:19px;border-radius:16px}.mode-banner{top:12px;font-size:11px} }
   </style>
 </head>
 <body>
@@ -51,14 +60,19 @@
     <div class="brand-mark" aria-hidden="true">🏙️</div>
     <div class="brand-copy"><h1 class="brand-name">Köln</h1><p class="brand-subtitle">Deine Stadt. Auf einen Blick.</p></div>
     <div class="spacer"></div>
+    <div class="global-search"><input id="poiSearch" type="search" placeholder="🔎 POIs, Adressen und Orte suchen …" aria-label="POIs, Adressen und Orte suchen" autocomplete="off"><div class="search-results" id="searchResults" role="listbox" aria-label="Suchergebnisse"></div></div>
     <span class="poi-count" id="poiCount">0 Orte</span>
+    <button class="secondary-btn" id="placesButton" type="button" aria-expanded="false">☰ Meine Orte</button>
     <button class="secondary-btn" id="filterButton" type="button" aria-expanded="false">☷ Filter</button>
     <button class="primary-btn" id="newPoiButton" type="button">＋ Neuer POI</button>
   </header>
   <main>
     <div id="map" role="application" aria-label="Interaktive Karte von Köln"></div>
     <div class="map-note" id="mapNote"><strong>Willkommen in Köln</strong><span>Entdecke Orte oder füge eigene hinzu</span></div>
-    <div class="search-panel"><input id="poiSearch" type="search" placeholder="🔎 Orte suchen …" aria-label="Gespeicherte Orte suchen"></div>
+    <aside class="places-sidebar" id="placesSidebar" aria-label="Meine Orte">
+      <div class="places-head"><strong>Meine Orte</strong><button class="close-btn" id="closePlaces" type="button" aria-label="Liste schließen">×</button></div>
+      <div class="places-list" id="placesList"></div>
+    </aside>
     <section class="filter-panel" id="filterPanel" aria-label="Kategorien filtern">
       <div class="filter-head"><span>Kategorien anzeigen</span><button class="close-btn" id="closeFilter" type="button" aria-label="Filter schließen">×</button></div>
       <div class="filter-list" id="filterList"></div>
@@ -100,6 +114,8 @@
     let allPois = [];
     let categories = [];
     const visibleCategories = new Set();
+    let addressSearchTimer = null;
+    let addressSearchSequence = 0;
     function markerIcon(categoryId) {
       const category = categories.find(item => item.id === categoryId) || categories.find(item => item.id === "sonstiges");
       const color = category?.color || "#64748b";
@@ -208,6 +224,7 @@
           markers.delete(poi.id);
           allPois = allPois.filter(item => item.id !== poi.id);
           setCount(allPois.length);
+          renderPlacesList();
           map.closePopup();
         } catch (error) { window.alert(error.message); }
       });
@@ -224,6 +241,81 @@
       }
       marker.bindPopup(() => makePopup(poi));
     }
+    function renderPlacesList() {
+      const list = document.getElementById('placesList');
+      const sorted = [...allPois].sort((a,b) => a.title.localeCompare(b.title, 'de'));
+      list.innerHTML = sorted.length ? sorted.map(poi =>
+        '<button class="place-item" type="button" data-poi-id="' + escapeHtml(poi.id) + '"><strong>' + escapeHtml(poi.title) + '</strong><span>' +
+        escapeHtml(poi.categoryIcon || '📍') + ' ' + escapeHtml(poi.category || 'Sonstiges') + ' · ' + escapeHtml(poi.address) + '</span></button>'
+      ).join('') : '<div class="places-empty">Noch keine eigenen Orte gespeichert. Über „Neuer POI“ kannst du einen hinzufügen.</div>';
+      list.querySelectorAll('[data-poi-id]').forEach(button => button.addEventListener('click', () => {
+        const poi = allPois.find(item => item.id === button.dataset.poiId);
+        const marker = poi && markers.get(poi.id);
+        if (!poi || !marker) return;
+        if (!map.hasLayer(marker)) {
+          visibleCategories.add(poi.categoryId || 'sonstiges');
+          renderCategoryControls();
+          applySearchFilter();
+        }
+        map.flyTo([poi.lat, poi.lng], Math.max(map.getZoom(), 16), { duration:0.65 });
+        marker.openPopup();
+        closePlacesPanel();
+      }));
+    }
+    function closePlacesPanel() {
+      document.getElementById('placesSidebar').classList.remove('open');
+      document.getElementById('placesButton').setAttribute('aria-expanded', 'false');
+    }
+    function renderSearchResults(pois, addresses, query) {
+      const panel = document.getElementById('searchResults');
+      if (!query) { panel.classList.remove('open'); panel.innerHTML = ''; return; }
+      const poiHtml = pois.length ? pois.map(poi =>
+        '<button class="search-result" type="button" data-local-id="' + escapeHtml(poi.id) + '"><strong>' + escapeHtml(poi.title) + '</strong><span>' +
+        escapeHtml(poi.categoryIcon || '📍') + ' ' + escapeHtml(poi.category || 'Sonstiges') + ' · ' + escapeHtml(poi.address) + '</span></button>'
+      ).join('') : '<div class="search-empty">Keine passenden eigenen Orte.</div>';
+      const addressHtml = addresses.length ? addresses.map((item,index) =>
+        '<button class="search-result" type="button" data-address-index="' + index + '"><strong>' + escapeHtml(item.name || item.display_name || 'Ort') + '</strong><span>' +
+        escapeHtml(item.display_name || '') + '</span></button>'
+      ).join('') : '<div class="search-empty">Keine passenden Adressen gefunden.</div>';
+      panel.innerHTML = '<div class="search-group-title">Meine Orte</div>' + poiHtml +
+        '<div class="search-group-title">Adressen & Orte</div>' + addressHtml;
+      panel.classList.add('open');
+      panel.querySelectorAll('[data-local-id]').forEach(button => button.addEventListener('click', () => {
+        const poi = allPois.find(item => item.id === button.dataset.localId);
+        if (!poi) return;
+        const marker = markers.get(poi.id);
+        if (!map.hasLayer(marker)) { visibleCategories.add(poi.categoryId || 'sonstiges'); renderCategoryControls(); applySearchFilter(); }
+        map.flyTo([poi.lat,poi.lng], Math.max(map.getZoom(),16), {duration:0.65});
+        marker.openPopup();
+        panel.classList.remove('open');
+      }));
+      panel.querySelectorAll('[data-address-index]').forEach(button => button.addEventListener('click', () => {
+        const item = addresses[Number(button.dataset.addressIndex)];
+        if (!item) return;
+        map.flyTo([Number(item.lat),Number(item.lon)], 16, {duration:0.65});
+        L.popup().setLatLng([Number(item.lat),Number(item.lon)]).setContent('<strong>' + escapeHtml(item.name || 'Suchergebnis') + '</strong><br><span style="font-size:11px">' + escapeHtml(item.display_name || '') + '</span>').openOn(map);
+        panel.classList.remove('open');
+      }));
+    }
+    async function searchEverywhere() {
+      const query = document.getElementById('poiSearch').value.trim();
+      const seq = ++addressSearchSequence;
+      const normalized = query.toLocaleLowerCase('de');
+      const local = query ? allPois.filter(poi => [poi.title,poi.address,poi.description,poi.category].some(value => String(value || '').toLocaleLowerCase('de').includes(normalized))) : [];
+      if (!query) { renderSearchResults([], [], ''); applySearchFilter(); return; }
+      renderSearchResults(local, [], query);
+      try {
+        const response = await fetch('/api/search?q=' + encodeURIComponent(query));
+        const result = response.ok ? await response.json() : { results:[] };
+        if (seq !== addressSearchSequence) return;
+        renderSearchResults(local, result.results || [], query);
+      } catch (error) {
+        console.warn('Adresssuche nicht verfügbar:', error);
+        if (seq === addressSearchSequence) renderSearchResults(local, [], query);
+      }
+      applySearchFilter();
+    }
+
     async function loadPois() {
       const categoryResponse = await fetch('/api/categories');
       if (!categoryResponse.ok) throw new Error('Kategorien konnten nicht geladen werden.');
@@ -236,10 +328,25 @@
       allPois = pois;
       pois.forEach(addOrUpdateMarker);
       setCount(pois.length);
+      renderPlacesList();
       applySearchFilter();
     }
 
-    document.getElementById('poiSearch').addEventListener('input', applySearchFilter);
+    document.getElementById('poiSearch').addEventListener('input', () => {
+      clearTimeout(addressSearchTimer);
+      addressSearchTimer = setTimeout(searchEverywhere, 280);
+    });
+    document.getElementById('placesButton').addEventListener('click', () => {
+      const sidebar = document.getElementById('placesSidebar');
+      const open = sidebar.classList.toggle('open');
+      document.getElementById('placesButton').setAttribute('aria-expanded', String(open));
+      if (open) renderPlacesList();
+    });
+    document.getElementById('closePlaces').addEventListener('click', closePlacesPanel);
+    document.addEventListener('click', event => {
+      const wrap = document.querySelector('.global-search');
+      if (wrap && !wrap.contains(event.target)) document.getElementById('searchResults').classList.remove('open');
+    });
     const filterPanel = document.getElementById('filterPanel');
     const filterButton = document.getElementById('filterButton');
     filterButton.addEventListener('click', () => {
@@ -302,6 +409,7 @@
         else allPois.push(result);
         addOrUpdateMarker(result);
         setCount(allPois.length);
+        renderPlacesList();
         applySearchFilter();
         closeModal();
         markers.get(result.id).openPopup();
