@@ -267,7 +267,7 @@
         marker.setIcon(markerIcon(poi.categoryId));
       }
       marker.bindPopup(() => makePopup(poi));
-      marker.off('click', marker._tourSelectHandler);
+      if (marker._tourSelectHandler) marker.off('click', marker._tourSelectHandler);
       marker._tourSelectHandler = () => { if (!selectingTourPois) return; if (!selectedTourPoiIds.includes(poi.id)) selectedTourPoiIds.push(poi.id); renderTourSelection(); map.closePopup(); };
       marker.on('click', marker._tourSelectHandler);
     }
