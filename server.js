@@ -10,12 +10,12 @@ app.use(express.json({ limit: "100kb" }));
 
 // Sämtliche persistenten App-Daten liegen im Docker-Volume /app/data.
 const dataDir = path.join(__dirname, "data");
-const poisFile = path.join(dataDir, "pois.json");
+const dataFile = path.join(dataDir, "app-data.json");
 
 async function ensureStore() {
   await fs.mkdir(dataDir, { recursive: true });
   try {
-    await fs.access(poisFile);
+    await fs.access(dataFile);
   } catch {
     await fs.writeFile(poisFile, "[]\n", { flag: "wx" });
   }
