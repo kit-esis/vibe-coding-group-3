@@ -102,12 +102,12 @@
       document.getElementById('modalIntro').textContent = poi ? 'Passe die Informationen zu diesem Ort an.' : 'Ergänze die Karte um einen interessanten Ort in Köln.';
       document.getElementById('savePoi').textContent = poi ? 'Änderungen speichern' : 'POI speichern';
       if (poi) {
-        form.title.value = poi.title;
-        form.description.value = poi.description || '';
-        form.address.value = poi.address;
-        form.author.value = poi.author;
+        document.getElementById('poiTitle').value = poi.title;
+        document.getElementById('poiDescription').value = poi.description || '';
+        document.getElementById('poiAddress').value = poi.address;
+        document.getElementById('poiAuthor').value = poi.author;
       } else {
-        form.address.value = 'Adresse wird ermittelt …';
+        document.getElementById('poiAddress').value = 'Adresse wird ermittelt …';
         reverseGeocode(position);
       }
       modal.classList.add('open');
@@ -115,7 +115,7 @@
     }
     function closeModal() { modal.classList.remove('open'); editingId = null; }
     async function reverseGeocode(position) {
-      const addressField = form.address;
+      const addressField = document.getElementById('poiAddress');
       try {
         const response = await fetch('/api/reverse-geocode?lat=' + encodeURIComponent(position.lat) + '&lon=' + encodeURIComponent(position.lng));
         const result = await response.json();
@@ -191,8 +191,8 @@
       errorBox.classList.remove('show');
       if (!selectedPosition) return;
       const payload = {
-        title:form.title.value, description:form.description.value,
-        address:form.address.value, author:form.author.value,
+        title:document.getElementById('poiTitle').value, description:document.getElementById('poiDescription').value,
+        address:document.getElementById('poiAddress').value, author:document.getElementById('poiAuthor').value,
         lat:selectedPosition.lat, lng:selectedPosition.lng
       };
       const saveButton = document.getElementById('savePoi');
