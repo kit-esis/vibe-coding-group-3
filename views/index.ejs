@@ -331,7 +331,7 @@
       }));
     }
     function setRouteStatus(message, isError = false) { const status = document.getElementById('routeStatus'); status.textContent = message; status.style.color = isError ? '#b42318' : '#536158'; }
-    function hideRoute() { if (activeRouteLayer) map.removeLayer(activeRouteLayer); activeRouteLayer = null; activeRouteDestination = null; document.getElementById('routePanel').classList.remove('open'); }
+    function hideRoute() { if (activeRouteLayer) map.removeLayer(activeRouteLayer); activeRouteLayer = null; activeRouteDestination = null; if (typeof hideTour === 'function') hideTour(); document.getElementById('routePanel').classList.remove('open'); }
     function getBrowserLocation() {
       return new Promise((resolve,reject) => {
         if (!navigator.geolocation) return reject(new Error('Dein Browser unterstützt keine Standortfreigabe.'));
