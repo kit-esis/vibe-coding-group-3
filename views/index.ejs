@@ -19,6 +19,9 @@
     .brand-copy { min-width:0; }.brand-name { margin:0;font-size:17px;line-height:1.2;font-weight:720;letter-spacing:-.025em; }.brand-subtitle { margin:3px 0 0;color:#748078;font-size:11px;letter-spacing:.07em;text-transform:uppercase; }
     .spacer { flex:1; }
     .poi-count { color:#718078;font-size:12px;white-space:nowrap; }
+    .filter-panel { position:absolute;z-index:700;right:16px;top:16px;width:min(290px,calc(100% - 32px));max-height:min(65vh,460px);overflow:auto;padding:14px;background:#fff;border:1px solid #e1e8e2;border-radius:14px;box-shadow:0 6px 24px #16271d22;display:none; }
+    .filter-panel.open { display:block; }.filter-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-size:13px;font-weight:750; }.filter-list { display:grid;gap:8px; }.filter-option { display:flex;align-items:center;gap:9px;font-size:12px;color:#34443a;cursor:pointer; }.filter-option input { accent-color:#16794a; }.filter-swatch { display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;color:white;font-size:15px; }
+    .filter-actions { display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid #edf1ed; }.filter-actions button { border:0;background:transparent;color:#16794a;font:inherit;font-size:11px;font-weight:700;cursor:pointer; }
     .primary-btn,.secondary-btn,.danger-btn { border:0;border-radius:10px;padding:10px 14px;font:inherit;font-size:13px;font-weight:650;cursor:pointer;transition:background .15s,transform .15s; }
     .primary-btn { background:#16794a;color:white;box-shadow:0 2px 6px #16794a2b; }.primary-btn:hover { background:#11663e; }
     .secondary-btn { background:#eef2ef;color:#304137; }.danger-btn { background:#fff0ee;color:#b42318; }
@@ -28,7 +31,8 @@
     .map-note strong { display:block;font-size:13px; }.map-note span { display:block;margin-top:3px;color:#758078;font-size:11px; }
     .search-panel { position:absolute;z-index:500;left:16px;top:88px;width:min(310px,calc(100% - 32px));padding:9px;background:#ffffffef;border:1px solid #e1e8e2;border-radius:12px;box-shadow:0 4px 18px #16271d17; }
     .search-panel input { width:100%;border:0;outline:0;background:transparent;padding:4px 5px;font:inherit;font-size:13px;color:#17211d; }
-    .poi-marker-dot { width:18px;height:18px;border:3px solid white;border-radius:50%;box-shadow:0 1px 6px #17211d80; }
+    .poi-marker-dot { display:grid;place-items:center;width:31px;height:31px;border:2px solid white;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);box-shadow:0 1px 6px #17211d80;color:white;font-size:16px; }
+    .poi-marker-dot span { transform:rotate(45deg);line-height:1; }
     .field select { width:100%;border:1px solid #dce5de;border-radius:10px;padding:11px 12px;font:inherit;font-size:14px;color:#17211d;background:#fff; }
     .leaflet-control-zoom { border:0!important;box-shadow:0 3px 14px #16271d21!important; }.leaflet-control-zoom a { width:36px!important;height:36px!important;line-height:36px!important;color:#26372d!important;border-color:#edf0ed!important; }
     .leaflet-control-attribution { font-size:10px!important; }
@@ -48,12 +52,18 @@
     <div class="brand-copy"><h1 class="brand-name">Köln</h1><p class="brand-subtitle">Deine Stadt. Auf einen Blick.</p></div>
     <div class="spacer"></div>
     <span class="poi-count" id="poiCount">0 Orte</span>
+    <button class="secondary-btn" id="filterButton" type="button" aria-expanded="false">☷ Filter</button>
     <button class="primary-btn" id="newPoiButton" type="button">＋ Neuer POI</button>
   </header>
   <main>
     <div id="map" role="application" aria-label="Interaktive Karte von Köln"></div>
     <div class="map-note" id="mapNote"><strong>Willkommen in Köln</strong><span>Entdecke Orte oder füge eigene hinzu</span></div>
     <div class="search-panel"><input id="poiSearch" type="search" placeholder="🔎 Orte suchen …" aria-label="Gespeicherte Orte suchen"></div>
+    <section class="filter-panel" id="filterPanel" aria-label="Kategorien filtern">
+      <div class="filter-head"><span>Kategorien anzeigen</span><button class="close-btn" id="closeFilter" type="button" aria-label="Filter schließen">×</button></div>
+      <div class="filter-list" id="filterList"></div>
+      <div class="filter-actions"><button id="selectAllCategories" type="button">Alle auswählen</button><button id="clearCategories" type="button">Keine auswählen</button></div>
+    </section>
     <div class="mode-banner" id="modeBanner">Klicke auf die Karte, um den neuen Ort zu platzieren</div>
   </main>
 
@@ -65,7 +75,7 @@
       </div>
       <form id="poiForm">
         <div class="field"><label for="poiTitle">Titel *</label><input id="poiTitle" name="title" maxlength="120" required placeholder="z. B. Lieblingscafé am Rhein"></div>
-        <div class="field"><label for="poiCategory">Kategorie</label><select id="poiCategory" name="category"><option>Essen &amp; Trinken</option><option>Kultur</option><option>Natur</option><option>Freizeit</option><option selected>Sonstiges</option></select></div>
+        <div class="field"><label for="poiCategory">Kategorie</label><select id="poiCategory" name="categoryId" required><option value="">Kategorie wird geladen …</option></select></div>
         <div class="field"><label for="poiDescription">Beschreibung</label><textarea id="poiDescription" name="description" maxlength="2000" placeholder="Was macht diesen Ort besonders?"></textarea></div>
         <div class="field"><label for="poiAddress">Adresse *</label><input id="poiAddress" name="address" maxlength="300" required placeholder="Adresse wird ermittelt …"><p class="field-hint">Die Adresse wird anhand der Kartenposition vorgeschlagen und kann angepasst werden.</p></div>
         <div class="field"><label for="poiAuthor">Autor:in *</label><input id="poiAuthor" name="author" maxlength="100" required placeholder="Dein Name"></div>
@@ -88,16 +98,35 @@
     L.control.zoom({ position:'bottomright' }).addTo(map);
     const markers = new Map();
     let allPois = [];
-    const categoryColors = { "Essen & Trinken":"#e87935", "Kultur":"#8b5cf6", "Natur":"#16a36a", "Freizeit":"#2685d8", "Sonstiges":"#64748b" };
-    function markerIcon(category) {
-      const color = categoryColors[category] || categoryColors["Sonstiges"];
-      return L.divIcon({ className:"", html:'<div class="poi-marker-dot" style="background:' + color + '"></div>', iconSize:[18,18], iconAnchor:[9,9] });
+    let categories = [];
+    const visibleCategories = new Set();
+    function markerIcon(categoryId) {
+      const category = categories.find(item => item.id === categoryId) || categories.find(item => item.id === "sonstiges");
+      const color = category?.color || "#64748b";
+      const icon = escapeHtml(category?.icon || "📍");
+      return L.divIcon({ className:"", html:'<div class="poi-marker-dot" style="background:' + color + '"><span>' + icon + '</span></div>', iconSize:[31,31], iconAnchor:[15,29], popupAnchor:[0,-27] });
+    }
+    function renderCategoryControls(selectedId) {
+      const select = document.getElementById('poiCategory');
+      const current = selectedId || select.value;
+      select.innerHTML = categories.map(category => '<option value="' + escapeHtml(category.id) + '">' + escapeHtml(category.icon) + ' ' + escapeHtml(category.name) + '</option>').join('');
+      select.value = categories.some(category => category.id === current) ? current : (categories.find(category => category.id === 'sonstiges')?.id || categories[0]?.id || '');
+      document.getElementById('filterList').innerHTML = categories.map(category =>
+        '<label class="filter-option"><input type="checkbox" data-category-id="' + escapeHtml(category.id) + '" ' + (visibleCategories.has(category.id) ? 'checked' : '') + '><span class="filter-swatch" style="background:' + escapeHtml(category.color) + '">' + escapeHtml(category.icon) + '</span><span>' + escapeHtml(category.name) + '</span></label>'
+      ).join('');
+      document.querySelectorAll('#filterList input').forEach(input => input.addEventListener('change', () => {
+        if (input.checked) visibleCategories.add(input.dataset.categoryId);
+        else visibleCategories.delete(input.dataset.categoryId);
+        applySearchFilter();
+      }));
     }
     function applySearchFilter() {
       const query = document.getElementById('poiSearch').value.trim().toLocaleLowerCase('de');
       markers.forEach((marker, id) => {
         const poi = allPois.find(item => item.id === id);
-        const matches = !query || [poi?.title, poi?.address, poi?.description, poi?.category].some(value => String(value || '').toLocaleLowerCase('de').includes(query));
+        const matchesSearch = !query || [poi?.title, poi?.address, poi?.description, poi?.category].some(value => String(value || '').toLocaleLowerCase('de').includes(query));
+        const matchesCategory = visibleCategories.has(poi?.categoryId || 'sonstiges');
+        const matches = matchesSearch && matchesCategory;
         if (matches && !map.hasLayer(marker)) marker.addTo(map);
         if (!matches && map.hasLayer(marker)) map.removeLayer(marker);
       });
@@ -131,7 +160,7 @@
       if (poi) {
         document.getElementById('poiTitle').value = poi.title;
         document.getElementById('poiDescription').value = poi.description || '';
-        document.getElementById('poiCategory').value = poi.category || 'Sonstiges';
+        document.getElementById('poiCategory').value = poi.categoryId || 'sonstiges';
         document.getElementById('poiAddress').value = poi.address;
         document.getElementById('poiAuthor').value = poi.author;
       } else {
@@ -164,7 +193,7 @@
       const wrapper = document.createElement('div');
       wrapper.innerHTML = '<h3 class="popup-title">' + escapeHtml(poi.title) + '</h3>' +
         (poi.description ? '<p class="popup-description">' + escapeHtml(poi.description) + '</p>' : '') +
-        '<p class="popup-meta">🏷️ ' + escapeHtml(poi.category || 'Sonstiges') + '</p>' +
+        '<p class="popup-meta">' + escapeHtml(poi.categoryIcon || '📍') + ' ' + escapeHtml(poi.category || 'Sonstiges') + '</p>' +
         '<p class="popup-meta">📍 ' + escapeHtml(poi.address) + '</p>' +
         '<p class="popup-meta">Hinzugefügt von ' + escapeHtml(poi.author) + '</p>' +
         '<div class="popup-actions"><button class="secondary-btn edit-action" type="button">Bearbeiten</button><button class="danger-btn delete-action" type="button">Löschen</button></div>';
@@ -187,15 +216,20 @@
     function addOrUpdateMarker(poi) {
       let marker = markers.get(poi.id);
       if (!marker) {
-        marker = L.marker([poi.lat, poi.lng], { icon:markerIcon(poi.category) }).addTo(map);
+        marker = L.marker([poi.lat, poi.lng], { icon:markerIcon(poi.categoryId) }).addTo(map);
         markers.set(poi.id, marker);
       } else {
         marker.setLatLng([poi.lat, poi.lng]);
-        marker.setIcon(markerIcon(poi.category));
+        marker.setIcon(markerIcon(poi.categoryId));
       }
       marker.bindPopup(() => makePopup(poi));
     }
     async function loadPois() {
+      const categoryResponse = await fetch('/api/categories');
+      if (!categoryResponse.ok) throw new Error('Kategorien konnten nicht geladen werden.');
+      categories = await categoryResponse.json();
+      categories.forEach(category => visibleCategories.add(category.id));
+      renderCategoryControls();
       const response = await fetch('/api/pois');
       if (!response.ok) throw new Error('POIs konnten nicht geladen werden.');
       const pois = await response.json();
@@ -206,6 +240,24 @@
     }
 
     document.getElementById('poiSearch').addEventListener('input', applySearchFilter);
+    const filterPanel = document.getElementById('filterPanel');
+    const filterButton = document.getElementById('filterButton');
+    filterButton.addEventListener('click', () => {
+      const open = filterPanel.classList.toggle('open');
+      filterButton.setAttribute('aria-expanded', String(open));
+    });
+    function closeFilterPanel() { filterPanel.classList.remove('open'); filterButton.setAttribute('aria-expanded', 'false'); }
+    document.getElementById('closeFilter').addEventListener('click', closeFilterPanel);
+    document.getElementById('selectAllCategories').addEventListener('click', () => {
+      categories.forEach(category => visibleCategories.add(category.id));
+      renderCategoryControls();
+      applySearchFilter();
+    });
+    document.getElementById('clearCategories').addEventListener('click', () => {
+      visibleCategories.clear();
+      renderCategoryControls();
+      applySearchFilter();
+    });
     document.getElementById('newPoiButton').addEventListener('click', () => {
       if (selectingLocation) { setSelectMode(false); return; }
       closeModal();
@@ -228,7 +280,7 @@
       if (!selectedPosition) return;
       const payload = {
         title:document.getElementById('poiTitle').value, description:document.getElementById('poiDescription').value,
-        category:document.getElementById('poiCategory').value,
+        categoryId:document.getElementById('poiCategory').value,
         address:document.getElementById('poiAddress').value, author:document.getElementById('poiAuthor').value,
         lat:selectedPosition.lat, lng:selectedPosition.lng
       };
