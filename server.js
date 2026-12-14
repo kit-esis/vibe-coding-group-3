@@ -177,6 +177,34 @@ app.delete("/api/pois/:id", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+// Orts- und Adresssuche über Nominatim, auf das Kölner Stadtgebiet begrenzt.
+app.get("/api/search", async (req, res, next) => {
+  try {
+    const query = cleanText(req.query.q, 120);
+    if (query.length < 2) return res.json({ results: [] });
+    const wait = Math.max(0, 1100 - (Date.now() - lastNominatimRequest));
+    if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+    lastNominatimRequest = Date.now();
+    const url = new URL("https://nominatim.openstreetmap.org/search");
+    url.search = new URLSearchParams({
+      format: "jsonv2", q: query + ", Köln, Deutschland", limit: "7",
+      addressdetails: "1", countrycodes: "de",
+      viewbox: "6.75,51.08,7.16,50.82", bounded: "1"
+    }).toString();
+    const response = await fetch(url, {
+      headers: { "User-Agent": "KoelnStadtApp/1.0 (community POI map)" },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) return res.status(502).json({ error: "Die Suche ist gerade nicht verfügbar." });
+    const results = await response.json();
+    res.json({ results: results.map(item => ({
+      name: item.name || item.display_name,
+      display_name: item.display_name,
+      lat: Number(item.lat), lon: Number(item.lon)
+    })).filter(item => Number.isFinite(item.lat) && Number.isFinite(item.lon)) });
+  } catch (error) { next(error); }
+});
+
 // Reverse-Geocoding über Nominatim; Anfrage serverseitig mit User-Agent.
 let lastNominatimRequest = 0;
 app.get("/api/reverse-geocode", async (req, res, next) => {
