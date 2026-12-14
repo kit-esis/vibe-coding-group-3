@@ -374,7 +374,7 @@
         activeRouteLayer = null;
       }
     }
-    document.getElementById('routeMode').addEventListener('change',() => { if (activeRouteDestination) planRoute(activeRouteDestination); });
+    document.getElementById('routeMode').addEventListener('change',() => { if (activeTour) showTour(activeTour); else if (activeRouteDestination) planRoute(activeRouteDestination); });
     document.getElementById('hideRoute').addEventListener('click',hideRoute);
 
 
