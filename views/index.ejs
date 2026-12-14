@@ -26,6 +26,10 @@
     main { position:relative;flex:1;min-height:0; } #map { position:absolute;inset:0;background:#e9eee9; }
     .map-note { position:absolute;z-index:500;left:16px;top:16px;padding:10px 13px;border:1px solid #e1e8e2;border-radius:12px;background:#ffffffef;box-shadow:0 4px 18px #16271d17;pointer-events:none; }
     .map-note strong { display:block;font-size:13px; }.map-note span { display:block;margin-top:3px;color:#758078;font-size:11px; }
+    .search-panel { position:absolute;z-index:500;left:16px;top:88px;width:min(310px,calc(100% - 32px));padding:9px;background:#ffffffef;border:1px solid #e1e8e2;border-radius:12px;box-shadow:0 4px 18px #16271d17; }
+    .search-panel input { width:100%;border:0;outline:0;background:transparent;padding:4px 5px;font:inherit;font-size:13px;color:#17211d; }
+    .poi-marker-dot { width:18px;height:18px;border:3px solid white;border-radius:50%;box-shadow:0 1px 6px #17211d80; }
+    .field select { width:100%;border:1px solid #dce5de;border-radius:10px;padding:11px 12px;font:inherit;font-size:14px;color:#17211d;background:#fff; }
     .leaflet-control-zoom { border:0!important;box-shadow:0 3px 14px #16271d21!important; }.leaflet-control-zoom a { width:36px!important;height:36px!important;line-height:36px!important;color:#26372d!important;border-color:#edf0ed!important; }
     .leaflet-control-attribution { font-size:10px!important; }
     .leaflet-popup-content { margin:13px 15px!important;min-width:190px; }.popup-title { margin:0 0 6px;font-size:15px;font-weight:750;color:#17211d; }.popup-description { margin:0 0 8px;color:#536158;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere; }.popup-meta { margin:4px 0;color:#77827b;font-size:11px;overflow-wrap:anywhere; }.popup-actions { display:flex;gap:7px;margin-top:11px; }.popup-actions button { padding:7px 10px;border-radius:8px;font-size:11px; }
@@ -49,6 +53,7 @@
   <main>
     <div id="map" role="application" aria-label="Interaktive Karte von Köln"></div>
     <div class="map-note" id="mapNote"><strong>Willkommen in Köln</strong><span>Entdecke Orte oder füge eigene hinzu</span></div>
+    <div class="search-panel"><input id="poiSearch" type="search" placeholder="🔎 Orte suchen …" aria-label="Gespeicherte Orte suchen"></div>
     <div class="mode-banner" id="modeBanner">Klicke auf die Karte, um den neuen Ort zu platzieren</div>
   </main>
 
@@ -60,6 +65,7 @@
       </div>
       <form id="poiForm">
         <div class="field"><label for="poiTitle">Titel *</label><input id="poiTitle" name="title" maxlength="120" required placeholder="z. B. Lieblingscafé am Rhein"></div>
+        <div class="field"><label for="poiCategory">Kategorie</label><select id="poiCategory" name="category"><option>Essen &amp; Trinken</option><option>Kultur</option><option>Natur</option><option>Freizeit</option><option selected>Sonstiges</option></select></div>
         <div class="field"><label for="poiDescription">Beschreibung</label><textarea id="poiDescription" name="description" maxlength="2000" placeholder="Was macht diesen Ort besonders?"></textarea></div>
         <div class="field"><label for="poiAddress">Adresse *</label><input id="poiAddress" name="address" maxlength="300" required placeholder="Adresse wird ermittelt …"><p class="field-hint">Die Adresse wird anhand der Kartenposition vorgeschlagen und kann angepasst werden.</p></div>
         <div class="field"><label for="poiAuthor">Autor:in *</label><input id="poiAuthor" name="author" maxlength="100" required placeholder="Dein Name"></div>
@@ -81,6 +87,21 @@
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
     L.control.zoom({ position:'bottomright' }).addTo(map);
     const markers = new Map();
+    let allPois = [];
+    const categoryColors = { "Essen & Trinken":"#e87935", "Kultur":"#8b5cf6", "Natur":"#16a36a", "Freizeit":"#2685d8", "Sonstiges":"#64748b" };
+    function markerIcon(category) {
+      const color = categoryColors[category] || categoryColors["Sonstiges"];
+      return L.divIcon({ className:"", html:'<div class="poi-marker-dot" style="background:' + color + '"></div>', iconSize:[18,18], iconAnchor:[9,9] });
+    }
+    function applySearchFilter() {
+      const query = document.getElementById('poiSearch').value.trim().toLocaleLowerCase('de');
+      markers.forEach((marker, id) => {
+        const poi = allPois.find(item => item.id === id);
+        const matches = !query || [poi?.title, poi?.address, poi?.description, poi?.category].some(value => String(value || '').toLocaleLowerCase('de').includes(query));
+        if (matches && !map.hasLayer(marker)) marker.addTo(map);
+        if (!matches && map.hasLayer(marker)) map.removeLayer(marker);
+      });
+    }
     const modal = document.getElementById('poiModal');
     const form = document.getElementById('poiForm');
     const errorBox = document.getElementById('formError');
@@ -110,6 +131,7 @@
       if (poi) {
         document.getElementById('poiTitle').value = poi.title;
         document.getElementById('poiDescription').value = poi.description || '';
+        document.getElementById('poiCategory').value = poi.category || 'Sonstiges';
         document.getElementById('poiAddress').value = poi.address;
         document.getElementById('poiAuthor').value = poi.author;
       } else {
@@ -142,6 +164,7 @@
       const wrapper = document.createElement('div');
       wrapper.innerHTML = '<h3 class="popup-title">' + escapeHtml(poi.title) + '</h3>' +
         (poi.description ? '<p class="popup-description">' + escapeHtml(poi.description) + '</p>' : '') +
+        '<p class="popup-meta">🏷️ ' + escapeHtml(poi.category || 'Sonstiges') + '</p>' +
         '<p class="popup-meta">📍 ' + escapeHtml(poi.address) + '</p>' +
         '<p class="popup-meta">Hinzugefügt von ' + escapeHtml(poi.author) + '</p>' +
         '<div class="popup-actions"><button class="secondary-btn edit-action" type="button">Bearbeiten</button><button class="danger-btn delete-action" type="button">Löschen</button></div>';
@@ -154,7 +177,8 @@
           const marker = markers.get(poi.id);
           if (marker) map.removeLayer(marker);
           markers.delete(poi.id);
-          setCount(markers.size);
+          allPois = allPois.filter(item => item.id !== poi.id);
+          setCount(allPois.length);
           map.closePopup();
         } catch (error) { window.alert(error.message); }
       });
@@ -163,19 +187,25 @@
     function addOrUpdateMarker(poi) {
       let marker = markers.get(poi.id);
       if (!marker) {
-        marker = L.marker([poi.lat, poi.lng]).addTo(map);
+        marker = L.marker([poi.lat, poi.lng], { icon:markerIcon(poi.category) }).addTo(map);
         markers.set(poi.id, marker);
-      } else marker.setLatLng([poi.lat, poi.lng]);
+      } else {
+        marker.setLatLng([poi.lat, poi.lng]);
+        marker.setIcon(markerIcon(poi.category));
+      }
       marker.bindPopup(() => makePopup(poi));
     }
     async function loadPois() {
       const response = await fetch('/api/pois');
       if (!response.ok) throw new Error('POIs konnten nicht geladen werden.');
       const pois = await response.json();
+      allPois = pois;
       pois.forEach(addOrUpdateMarker);
       setCount(pois.length);
+      applySearchFilter();
     }
 
+    document.getElementById('poiSearch').addEventListener('input', applySearchFilter);
     document.getElementById('newPoiButton').addEventListener('click', () => {
       if (selectingLocation) { setSelectMode(false); return; }
       closeModal();
@@ -198,6 +228,7 @@
       if (!selectedPosition) return;
       const payload = {
         title:document.getElementById('poiTitle').value, description:document.getElementById('poiDescription').value,
+        category:document.getElementById('poiCategory').value,
         address:document.getElementById('poiAddress').value, author:document.getElementById('poiAuthor').value,
         lat:selectedPosition.lat, lng:selectedPosition.lng
       };
@@ -212,8 +243,12 @@
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Speichern fehlgeschlagen.');
+        const existingIndex = allPois.findIndex(item => item.id === result.id);
+        if (existingIndex >= 0) allPois[existingIndex] = result;
+        else allPois.push(result);
         addOrUpdateMarker(result);
-        setCount(markers.size);
+        setCount(allPois.length);
+        applySearchFilter();
         closeModal();
         markers.get(result.id).openPopup();
       } catch (error) {
