@@ -4,111 +4,225 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Die Stadtkarte für Köln – entdecke deine Stadt.">
+  <meta name="description" content="Die Stadtkarte für Köln – entdecke und teile interessante Orte.">
   <title><%= title || "Köln entdecken" %></title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
-    :root {
-      color-scheme: light;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: #17211d;
-      background: #f5f7f6;
-      font-synthesis: none;
-    }
-    * { box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
-    body { display: flex; flex-direction: column; }
-    .topbar {
-      position: relative; z-index: 1000; flex: 0 0 68px;
-      display: flex; align-items: center; gap: 12px;
-      padding: 0 clamp(16px, 3vw, 32px);
-      background: rgba(255,255,255,.97);
-      border-bottom: 1px solid #e8eeea;
-      box-shadow: 0 2px 12px rgba(20, 40, 30, .045);
-    }
-    .brand-mark {
-      display: grid; place-items: center; width: 38px; height: 38px;
-      border-radius: 12px; background: #e8f4ed; font-size: 21px;
-    }
-    .brand-copy { min-width: 0; }
-    .brand-name { margin: 0; font-size: 17px; line-height: 1.2; font-weight: 720; letter-spacing: -.025em; }
-    .brand-subtitle { margin: 3px 0 0; color: #748078; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; }
-    .topbar-spacer { flex: 1; }
-    .city-pill {
-      display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px;
-      border: 1px solid #e7ece8; border-radius: 999px; color: #59665e;
-      font-size: 12px; font-weight: 600; white-space: nowrap;
-    }
-    .city-dot { width: 7px; height: 7px; border-radius: 50%; background: #29965c; }
-    main { position: relative; flex: 1 1 auto; min-height: 0; }
-    #map { position: absolute; inset: 0; background: #e9eee9; }
-    .map-note {
-      position: absolute; z-index: 500; left: 16px; top: 16px;
-      padding: 10px 13px; border: 1px solid rgba(225,232,226,.9);
-      border-radius: 12px; background: rgba(255,255,255,.94);
-      box-shadow: 0 4px 18px rgba(22,39,29,.09); pointer-events: none;
-    }
-    .map-note strong { display: block; font-size: 13px; font-weight: 700; }
-    .map-note span { display: block; margin-top: 3px; color: #758078; font-size: 11px; }
-    .leaflet-control-zoom { border: 0 !important; box-shadow: 0 3px 14px rgba(22,39,29,.13) !important; }
-    .leaflet-control-zoom a {
-      width: 36px !important; height: 36px !important; line-height: 36px !important;
-      color: #26372d !important; border-color: #edf0ed !important;
-    }
-    .leaflet-control-attribution { font-size: 10px !important; }
-    @media (max-width: 600px) {
-      .topbar { flex-basis: 60px; padding-inline: 14px; gap: 10px; }
-      .brand-mark { width: 35px; height: 35px; border-radius: 11px; }
-      .brand-name { font-size: 16px; }
-      .brand-subtitle { font-size: 10px; }
-      .city-pill { padding: 7px 9px; font-size: 11px; }
-      .map-note { left: 12px; top: 12px; padding: 9px 11px; }
-      .leaflet-bottom.leaflet-right { bottom: env(safe-area-inset-bottom, 0); }
-    }
+    :root { color-scheme:light; font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:#17211d; background:#f5f7f6; }
+    * { box-sizing:border-box; }
+    html,body { width:100%;height:100%;margin:0;overflow:hidden; }
+    body { display:flex;flex-direction:column; }
+    .topbar { position:relative;z-index:1000;flex:0 0 68px;display:flex;align-items:center;gap:12px;padding:0 clamp(14px,3vw,32px);background:rgba(255,255,255,.98);border-bottom:1px solid #e8eeea;box-shadow:0 2px 12px rgba(20,40,30,.045); }
+    .brand-mark { display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#e8f4ed;font-size:21px; }
+    .brand-copy { min-width:0; }.brand-name { margin:0;font-size:17px;line-height:1.2;font-weight:720;letter-spacing:-.025em; }.brand-subtitle { margin:3px 0 0;color:#748078;font-size:11px;letter-spacing:.07em;text-transform:uppercase; }
+    .spacer { flex:1; }
+    .poi-count { color:#718078;font-size:12px;white-space:nowrap; }
+    .primary-btn,.secondary-btn,.danger-btn { border:0;border-radius:10px;padding:10px 14px;font:inherit;font-size:13px;font-weight:650;cursor:pointer;transition:background .15s,transform .15s; }
+    .primary-btn { background:#16794a;color:white;box-shadow:0 2px 6px #16794a2b; }.primary-btn:hover { background:#11663e; }
+    .secondary-btn { background:#eef2ef;color:#304137; }.danger-btn { background:#fff0ee;color:#b42318; }
+    button:disabled { opacity:.55;cursor:wait; }
+    main { position:relative;flex:1;min-height:0; } #map { position:absolute;inset:0;background:#e9eee9; }
+    .map-note { position:absolute;z-index:500;left:16px;top:16px;padding:10px 13px;border:1px solid #e1e8e2;border-radius:12px;background:#ffffffef;box-shadow:0 4px 18px #16271d17;pointer-events:none; }
+    .map-note strong { display:block;font-size:13px; }.map-note span { display:block;margin-top:3px;color:#758078;font-size:11px; }
+    .leaflet-control-zoom { border:0!important;box-shadow:0 3px 14px #16271d21!important; }.leaflet-control-zoom a { width:36px!important;height:36px!important;line-height:36px!important;color:#26372d!important;border-color:#edf0ed!important; }
+    .leaflet-control-attribution { font-size:10px!important; }
+    .leaflet-popup-content { margin:13px 15px!important;min-width:190px; }.popup-title { margin:0 0 6px;font-size:15px;font-weight:750;color:#17211d; }.popup-description { margin:0 0 8px;color:#536158;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere; }.popup-meta { margin:4px 0;color:#77827b;font-size:11px;overflow-wrap:anywhere; }.popup-actions { display:flex;gap:7px;margin-top:11px; }.popup-actions button { padding:7px 10px;border-radius:8px;font-size:11px; }
+    .modal-backdrop { position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(14,26,19,.42);backdrop-filter:blur(3px); }.modal-backdrop.open { display:flex; }
+    .modal { width:min(100%,480px);max-height:min(90vh,760px);overflow:auto;background:white;border-radius:18px;padding:22px;box-shadow:0 18px 60px #10201540; }
+    .modal-head { display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px; }.modal h2 { margin:0;font-size:20px;letter-spacing:-.03em; }.modal-intro { margin:5px 0 0;color:#758078;font-size:12px;line-height:1.5; }.close-btn { border:0;background:#f1f4f1;color:#536158;border-radius:9px;width:32px;height:32px;font-size:19px;cursor:pointer; }
+    .field { margin:13px 0; }.field label { display:block;margin-bottom:6px;color:#34443a;font-size:12px;font-weight:700; }.field input,.field textarea { width:100%;border:1px solid #dce5de;border-radius:10px;padding:11px 12px;font:inherit;font-size:14px;color:#17211d;background:#fff;outline:none; }.field input:focus,.field textarea:focus { border-color:#29965c;box-shadow:0 0 0 3px #29965c1c; }.field textarea { min-height:86px;resize:vertical; }.field-hint { margin:5px 0 0;color:#87928a;font-size:11px; }
+    .modal-actions { display:flex;justify-content:flex-end;gap:8px;margin-top:20px; }.form-error { display:none;margin-top:10px;padding:9px 11px;background:#fff1f0;color:#b42318;border-radius:9px;font-size:12px; }.form-error.show { display:block; }
+    .mode-banner { position:absolute;z-index:600;left:50%;top:16px;transform:translateX(-50%);display:none;max-width:calc(100% - 24px);padding:10px 15px;border-radius:999px;background:#173d2b;color:white;box-shadow:0 4px 16px #10201535;font-size:12px;font-weight:650;text-align:center; }.mode-banner.show { display:block; }
+    @media(max-width:600px) { .topbar{flex-basis:60px;gap:9px;padding-inline:12px}.brand-mark{width:35px;height:35px}.brand-name{font-size:16px}.brand-subtitle{font-size:9px}.poi-count{font-size:10px}.primary-btn{padding:9px 11px;font-size:12px}.map-note{left:12px;top:12px;padding:9px 11px}.modal{padding:19px;border-radius:16px}.mode-banner{top:12px;font-size:11px} }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand-mark" aria-hidden="true">🏙️</div>
-    <div class="brand-copy">
-      <h1 class="brand-name">Köln</h1>
-      <p class="brand-subtitle">Deine Stadt. Auf einen Blick.</p>
-    </div>
-    <div class="topbar-spacer"></div>
-    <div class="city-pill"><span class="city-dot"></span> Stadtkarte</div>
+    <div class="brand-copy"><h1 class="brand-name">Köln</h1><p class="brand-subtitle">Deine Stadt. Auf einen Blick.</p></div>
+    <div class="spacer"></div>
+    <span class="poi-count" id="poiCount">0 Orte</span>
+    <button class="primary-btn" id="newPoiButton" type="button">＋ Neuer POI</button>
   </header>
-
   <main>
     <div id="map" role="application" aria-label="Interaktive Karte von Köln"></div>
-    <div class="map-note" aria-hidden="true">
-      <strong>Willkommen in Köln</strong>
-      <span>Zoomen und Karte verschieben</span>
-    </div>
+    <div class="map-note" id="mapNote"><strong>Willkommen in Köln</strong><span>Entdecke Orte oder füge eigene hinzu</span></div>
+    <div class="mode-banner" id="modeBanner">Klicke auf die Karte, um den neuen Ort zu platzieren</div>
   </main>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <div class="modal-backdrop" id="poiModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <section class="modal">
+      <div class="modal-head">
+        <div><h2 id="modalTitle">Neuen Ort hinzufügen</h2><p class="modal-intro" id="modalIntro">Ergänze die Karte um einen interessanten Ort in Köln.</p></div>
+        <button class="close-btn" id="closeModal" type="button" aria-label="Schließen">×</button>
+      </div>
+      <form id="poiForm">
+        <div class="field"><label for="poiTitle">Titel *</label><input id="poiTitle" name="title" maxlength="120" required placeholder="z. B. Lieblingscafé am Rhein"></div>
+        <div class="field"><label for="poiDescription">Beschreibung</label><textarea id="poiDescription" name="description" maxlength="2000" placeholder="Was macht diesen Ort besonders?"></textarea></div>
+        <div class="field"><label for="poiAddress">Adresse *</label><input id="poiAddress" name="address" maxlength="300" required placeholder="Adresse wird ermittelt …"><p class="field-hint">Die Adresse wird anhand der Kartenposition vorgeschlagen und kann angepasst werden.</p></div>
+        <div class="field"><label for="poiAuthor">Autor:in *</label><input id="poiAuthor" name="author" maxlength="100" required placeholder="Dein Name"></div>
+        <div class="form-error" id="formError" role="alert"></div>
+        <div class="modal-actions"><button class="secondary-btn" id="cancelModal" type="button">Abbrechen</button><button class="primary-btn" id="savePoi" type="submit">POI speichern</button></div>
+      </form>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script>
-    // Stadtzentrum Köln (Dom / Hauptbahnhof)
     const cologne = [50.9413, 6.9583];
-    const map = L.map('map', {
-      center: cologne,
-      zoom: 13,
-      zoomControl: false,
-      scrollWheelZoom: true
+    const map = L.map('map', { center:cologne, zoom:13, zoomControl:false, scrollWheelZoom:true });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+    L.control.zoom({ position:'bottomright' }).addTo(map);
+    const markers = new Map();
+    const modal = document.getElementById('poiModal');
+    const form = document.getElementById('poiForm');
+    const errorBox = document.getElementById('formError');
+    const modeBanner = document.getElementById('modeBanner');
+    let selectingLocation = false;
+    let selectedPosition = null;
+    let editingId = null;
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    }
+    function setCount(count) { document.getElementById('poiCount').textContent = count + (count === 1 ? ' Ort' : ' Orte'); }
+    function setSelectMode(active) {
+      selectingLocation = active;
+      modeBanner.classList.toggle('show', active);
+      document.getElementById('map').style.cursor = active ? 'crosshair' : '';
+      document.getElementById('newPoiButton').textContent = active ? 'Auswahl abbrechen' : '＋ Neuer POI';
+    }
+    function openModal(poi = null, position = null) {
+      editingId = poi ? poi.id : null;
+      selectedPosition = poi ? { lat:poi.lat, lng:poi.lng } : position;
+      form.reset();
+      errorBox.classList.remove('show');
+      document.getElementById('modalTitle').textContent = poi ? 'POI bearbeiten' : 'Neuen Ort hinzufügen';
+      document.getElementById('modalIntro').textContent = poi ? 'Passe die Informationen zu diesem Ort an.' : 'Ergänze die Karte um einen interessanten Ort in Köln.';
+      document.getElementById('savePoi').textContent = poi ? 'Änderungen speichern' : 'POI speichern';
+      if (poi) {
+        form.title.value = poi.title;
+        form.description.value = poi.description || '';
+        form.address.value = poi.address;
+        form.author.value = poi.author;
+      } else {
+        form.address.value = 'Adresse wird ermittelt …';
+        reverseGeocode(position);
+      }
+      modal.classList.add('open');
+      setTimeout(() => document.getElementById('poiTitle').focus(), 30);
+    }
+    function closeModal() { modal.classList.remove('open'); editingId = null; }
+    async function reverseGeocode(position) {
+      const addressField = form.address;
+      try {
+        const response = await fetch('/api/reverse-geocode?lat=' + encodeURIComponent(position.lat) + '&lon=' + encodeURIComponent(position.lng));
+        const result = await response.json();
+        if (response.ok && modal.classList.contains('open') && selectedPosition === position && addressField.value === 'Adresse wird ermittelt …') {
+          addressField.value = result.address || '';
+        } else if (!response.ok && addressField.value === 'Adresse wird ermittelt …') {
+          addressField.value = '';
+          addressField.placeholder = 'Adresse bitte manuell eingeben';
+        }
+      } catch {
+        if (addressField.value === 'Adresse wird ermittelt …') {
+          addressField.value = '';
+          addressField.placeholder = 'Adresse bitte manuell eingeben';
+        }
+      }
+    }
+    function makePopup(poi) {
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = '<h3 class="popup-title">' + escapeHtml(poi.title) + '</h3>' +
+        (poi.description ? '<p class="popup-description">' + escapeHtml(poi.description) + '</p>' : '') +
+        '<p class="popup-meta">📍 ' + escapeHtml(poi.address) + '</p>' +
+        '<p class="popup-meta">Hinzugefügt von ' + escapeHtml(poi.author) + '</p>' +
+        '<div class="popup-actions"><button class="secondary-btn edit-action" type="button">Bearbeiten</button><button class="danger-btn delete-action" type="button">Löschen</button></div>';
+      wrapper.querySelector('.edit-action').addEventListener('click', () => { map.closePopup(); openModal(poi); });
+      wrapper.querySelector('.delete-action').addEventListener('click', async () => {
+        if (!window.confirm('Möchtest du den POI „' + poi.title + '“ wirklich löschen?')) return;
+        try {
+          const response = await fetch('/api/pois/' + encodeURIComponent(poi.id), { method:'DELETE' });
+          if (!response.ok) throw new Error('Der Ort konnte nicht gelöscht werden.');
+          const marker = markers.get(poi.id);
+          if (marker) map.removeLayer(marker);
+          markers.delete(poi.id);
+          setCount(markers.size);
+          map.closePopup();
+        } catch (error) { window.alert(error.message); }
+      });
+      return wrapper;
+    }
+    function addOrUpdateMarker(poi) {
+      let marker = markers.get(poi.id);
+      if (!marker) {
+        marker = L.marker([poi.lat, poi.lng]).addTo(map);
+        markers.set(poi.id, marker);
+      } else marker.setLatLng([poi.lat, poi.lng]);
+      marker.bindPopup(() => makePopup(poi));
+    }
+    async function loadPois() {
+      const response = await fetch('/api/pois');
+      if (!response.ok) throw new Error('POIs konnten nicht geladen werden.');
+      const pois = await response.json();
+      pois.forEach(addOrUpdateMarker);
+      setCount(pois.length);
+    }
+
+    document.getElementById('newPoiButton').addEventListener('click', () => {
+      if (selectingLocation) { setSelectMode(false); return; }
+      closeModal();
+      setSelectMode(true);
+    });
+    map.on('click', event => {
+      if (!selectingLocation) return;
+      const position = { lat:event.latlng.lat, lng:event.latlng.lng };
+      setSelectMode(false);
+      openModal(null, position);
+    });
+    document.getElementById('closeModal').addEventListener('click', closeModal);
+    document.getElementById('cancelModal').addEventListener('click', closeModal);
+    modal.addEventListener('click', event => { if (event.target === modal) closeModal(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeModal(); setSelectMode(false); } });
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      errorBox.classList.remove('show');
+      if (!selectedPosition) return;
+      const payload = {
+        title:form.title.value, description:form.description.value,
+        address:form.address.value, author:form.author.value,
+        lat:selectedPosition.lat, lng:selectedPosition.lng
+      };
+      const saveButton = document.getElementById('savePoi');
+      saveButton.disabled = true;
+      saveButton.textContent = 'Wird gespeichert …';
+      try {
+        const response = await fetch(editingId ? '/api/pois/' + encodeURIComponent(editingId) : '/api/pois', {
+          method:editingId ? 'PUT' : 'POST',
+          headers:{ 'Content-Type':'application/json' },
+          body:JSON.stringify(payload)
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Speichern fehlgeschlagen.');
+        addOrUpdateMarker(result);
+        setCount(markers.size);
+        closeModal();
+        markers.get(result.id).openPopup();
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.classList.add('show');
+      } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = editingId ? 'Änderungen speichern' : 'POI speichern';
+      }
     });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).addTo(map);
-
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
-    L.marker(cologne).addTo(map)
-      .bindPopup('<strong>Kölner Dom</strong><br>Im Herzen der Stadt');
-
-    // Nach dem ersten Layout die Kartengröße korrekt berechnen.
+    loadPois().catch(error => {
+      console.error(error);
+      document.getElementById('mapNote').innerHTML = '<strong>Karte bereit</strong><span>POIs konnten nicht geladen werden. Bitte Seite neu laden.</span>';
+    });
     window.addEventListener('load', () => map.invalidateSize());
     window.addEventListener('resize', () => map.invalidateSize());
   </script>
