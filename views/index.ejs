@@ -252,6 +252,9 @@
         const poi = allPois.find(item => item.id === button.dataset.poiId);
         const marker = poi && markers.get(poi.id);
         if (!poi || !marker) return;
+        document.getElementById('poiSearch').value = '';
+        document.getElementById('searchResults').classList.remove('open');
+        applySearchFilter();
         if (!map.hasLayer(marker)) {
           visibleCategories.add(poi.categoryId || 'sonstiges');
           renderCategoryControls();
