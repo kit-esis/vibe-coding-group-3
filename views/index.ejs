@@ -233,11 +233,13 @@
         lat:selectedPosition.lat, lng:selectedPosition.lng
       };
       const saveButton = document.getElementById('savePoi');
+      const isEditing = Boolean(editingId);
+      const currentEditingId = editingId;
       saveButton.disabled = true;
       saveButton.textContent = 'Wird gespeichert …';
       try {
-        const response = await fetch(editingId ? '/api/pois/' + encodeURIComponent(editingId) : '/api/pois', {
-          method:editingId ? 'PUT' : 'POST',
+        const response = await fetch(isEditing ? '/api/pois/' + encodeURIComponent(currentEditingId) : '/api/pois', {
+          method:isEditing ? 'PUT' : 'POST',
           headers:{ 'Content-Type':'application/json' },
           body:JSON.stringify(payload)
         });
@@ -256,7 +258,7 @@
         errorBox.classList.add('show');
       } finally {
         saveButton.disabled = false;
-        saveButton.textContent = editingId ? 'Änderungen speichern' : 'POI speichern';
+        saveButton.textContent = isEditing ? 'Änderungen speichern' : 'POI speichern';
       }
     });
 
