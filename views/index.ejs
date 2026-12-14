@@ -29,7 +29,9 @@
     .places-sidebar { position:absolute;z-index:550;left:16px;top:16px;bottom:16px;width:min(330px,calc(100% - 32px));display:flex;flex-direction:column;background:#fffffffa;border:1px solid #e1e8e2;border-radius:15px;box-shadow:0 5px 22px #16271d20;transform:translateX(calc(-100% - 24px));transition:transform .2s ease;overflow:hidden; }
     .places-sidebar.open { transform:translateX(0); }.places-head { display:flex;align-items:center;justify-content:space-between;padding:14px 15px;border-bottom:1px solid #edf1ed; }.places-head strong { font-size:14px; }.places-list { overflow:auto;padding:7px; }.place-item { display:block;width:100%;padding:11px;border:0;border-radius:10px;text-align:left;background:white;cursor:pointer; }.place-item:hover { background:#f0f6f1; }.place-item .search-result-title { display:block;width:100%;padding:0;border:0;background:transparent;text-align:left;cursor:pointer; }.place-item strong { display:block;font-size:12px;color:#24352b; }.place-item span { display:block;margin-top:4px;color:#78847c;font-size:10px;line-height:1.4; }.places-empty { padding:14px;color:#78847c;font-size:12px;line-height:1.5; }
 .route-action { margin-top:7px;border:0;border-radius:7px;padding:6px 9px;background:#e8f4ed;color:#14633d;font:inherit;font-size:10px;font-weight:750;cursor:pointer; }
-.route-panel { position:absolute;z-index:650;right:16px;top:16px;width:min(310px,calc(100% - 32px));padding:13px;background:#fff;border:1px solid #e1e8e2;border-radius:14px;box-shadow:0 6px 24px #16271d22;display:none; }
+.story-widget { position:fixed;z-index:1800;right:20px;bottom:20px;width:min(390px,calc(100vw - 28px));max-height:min(56vh,480px);display:none;flex-direction:column;background:#fff;border:1px solid #dfe9e1;border-radius:17px;box-shadow:0 12px 38px #15291e35;overflow:hidden; }
+    .story-widget.open { display:flex; }.story-head { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;background:#eff7f1;border-bottom:1px solid #e2ece4; }.story-head strong { font-size:13px;color:#17452e; }.story-close { border:0;background:#dfece2;color:#315b41;border-radius:8px;width:28px;height:28px;font-size:18px;cursor:pointer; }.story-content { overflow:auto;padding:16px;font-size:13px;line-height:1.75;color:#34443a;white-space:pre-wrap;min-height:90px; }.story-content.error { color:#a33b32; }.story-cursor { display:inline-block;width:6px;height:14px;margin-left:2px;vertical-align:-2px;background:#16804b;animation:storyBlink .8s steps(2,start) infinite; } @keyframes storyBlink { to { visibility:hidden; } }
+    .route-panel { position:absolute;z-index:650;right:16px;top:16px;width:min(310px,calc(100% - 32px));padding:13px;background:#fff;border:1px solid #e1e8e2;border-radius:14px;box-shadow:0 6px 24px #16271d22;display:none; }
 .route-panel.open { display:block; }.route-panel-head { display:flex;align-items:center;justify-content:space-between;gap:8px; }.route-panel-head strong { font-size:13px; }.route-panel select { width:100%;margin-top:10px;padding:9px;border:1px solid #dce5de;border-radius:9px;background:white;font:inherit;font-size:12px; }
 .route-status { margin-top:9px;color:#536158;font-size:11px;line-height:1.5; }.route-hide { border:0;background:#eef2ef;border-radius:8px;padding:6px 9px;font:inherit;font-size:10px;font-weight:700;cursor:pointer; }
     .filter-panel { position:absolute;z-index:700;right:16px;top:16px;width:min(290px,calc(100% - 32px));max-height:min(65vh,460px);overflow:auto;padding:14px;background:#fff;border:1px solid #e1e8e2;border-radius:14px;box-shadow:0 6px 24px #16271d22;display:none; }
@@ -92,6 +94,10 @@
       <div class="route-panel-head"><strong>🧭 Route planen</strong><button class="route-hide" id="hideRoute" type="button">Route ausblenden</button></div>
       <select id="routeMode" aria-label="Verkehrsmittel"><option value="walking">Zu Fuß</option><option value="cycling">Fahrrad</option><option value="driving">Auto</option></select>
       <div class="route-status" id="routeStatus">Wähle ein Ziel auf der Karte.</div>
+    </section>
+    <section class="story-widget" id="storyWidget" aria-live="polite" aria-label="KI-Reiseführer:in">
+      <div class="story-head"><strong id="storyTitle">✨ KI-Reiseführer:in</strong><button class="story-close" id="closeStory" type="button" aria-label="Geschichte schließen">×</button></div>
+      <div class="story-content" id="storyContent">Wähle einen Ort und lass dir seine Geschichte erzählen.</div>
     </section>
     <div class="mode-banner" id="modeBanner">Klicke auf die Karte, um den neuen Ort zu platzieren</div>
   </main>
@@ -236,8 +242,9 @@
         '<p class="popup-meta">' + escapeHtml(poi.categoryIcon || '📍') + ' ' + escapeHtml(poi.category || 'Sonstiges') + '</p>' +
         '<p class="popup-meta">📍 ' + escapeHtml(poi.address) + '</p>' +
         '<p class="popup-meta">Hinzugefügt von ' + escapeHtml(poi.author) + '</p>' +
-        '<div class="popup-actions"><button class="route-action route-poi-action" type="button">Route hierher</button><button class="secondary-btn edit-action" type="button">Bearbeiten</button><button class="danger-btn delete-action" type="button">Löschen</button></div>';
+        '<div class="popup-actions"><button class="route-action story-poi-action" type="button">✨ Geschichte erzählen</button><button class="route-action route-poi-action" type="button">Route hierher</button><button class="secondary-btn edit-action" type="button">Bearbeiten</button><button class="danger-btn delete-action" type="button">Löschen</button></div>';
       wrapper.querySelector('.route-poi-action').addEventListener('click', () => planRoute({lat:poi.lat,lon:poi.lng,name:poi.title}));
+      wrapper.querySelector('.story-poi-action').addEventListener('click', () => tellStory(poi));
       wrapper.querySelector('.edit-action').addEventListener('click', () => { map.closePopup(); openModal(poi); });
       wrapper.querySelector('.delete-action').addEventListener('click', async () => {
         if (!window.confirm('Möchtest du den POI „' + poi.title + '“ wirklich löschen?')) return;
@@ -330,6 +337,48 @@
         panel.classList.remove('open');
       }));
     }
+
+    let storyController = null;
+    function closeStory() {
+      document.getElementById('storyWidget').classList.remove('open');
+      if (storyController) storyController.abort();
+      storyController = null;
+    }
+    document.getElementById('closeStory').addEventListener('click', closeStory);
+    async function tellStory(poi) {
+      const widget=document.getElementById('storyWidget'),content=document.getElementById('storyContent');
+      if(storyController)storyController.abort();
+      storyController=new AbortController();
+      document.getElementById('storyTitle').textContent='✨ '+poi.title;
+      content.classList.remove('error');content.textContent='Die Reiseführerin denkt nach …';
+      widget.classList.add('open');
+      try {
+        const response=await fetch('/api/story/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:poi.title,description:poi.description||'',category:poi.category||'Sonstiges',address:poi.address,city:'Köln'}),signal:storyController.signal});
+        if(!response.ok){
+          const error=await response.json().catch(()=>({}));
+          throw new Error(error.error||'Die Geschichte konnte nicht geladen werden.');
+        }
+        if(!response.body)throw new Error('Dein Browser unterstützt leider keine Live-Ausgabe.');
+        content.textContent='';
+        const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
+        while(true){
+          const {value,done}=await reader.read();if(done)break;
+          buffer+=decoder.decode(value,{stream:true});
+          const events=buffer.split('\\n\\n');buffer=events.pop()||'';
+          for(const event of events){
+            const line=event.split('\\n').find(row=>row.startsWith('data:'));if(!line)continue;
+            const data=line.slice(5).trim();if(data==='[DONE]')continue;
+            try{const item=JSON.parse(data);if(item.error)throw new Error(item.error);if(item.text){content.textContent+=item.text;content.scrollTop=content.scrollHeight;}}
+            catch(error){if(error instanceof SyntaxError)continue;throw error;}
+          }
+        }
+        if(!content.textContent.trim())throw new Error('Die KI hat leider keine Geschichte zurückgegeben. Bitte versuche es erneut.');
+      } catch(error) {
+        if(error.name==='AbortError')return;
+        content.classList.add('error');content.textContent=error.message||'Die Geschichte konnte nicht erstellt werden.';
+      } finally { storyController=null; }
+    }
+
     function setRouteStatus(message, isError = false) { const status = document.getElementById('routeStatus'); status.textContent = message; status.style.color = isError ? '#b42318' : '#536158'; }
     function hideRoute() { if (activeRouteLayer) map.removeLayer(activeRouteLayer); activeRouteLayer = null; activeRouteDestination = null; if (typeof hideTour === 'function') hideTour(); document.getElementById('routePanel').classList.remove('open'); }
     function getBrowserLocation() {
