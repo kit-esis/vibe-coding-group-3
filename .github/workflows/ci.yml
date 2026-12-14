@@ -1,0 +1,41 @@
+name: StadtApp CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+      - name: Node.js einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Abhängigkeiten installieren
+        run: npm install
+      - name: JavaScript-Syntax prüfen
+        run: node --check server.js
+      - name: Server starten und Endpunkte testen
+        run: |
+          npm start > /tmp/stadtapp.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if node -e "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"; then
+              break
+            fi
+            sleep 1
+          done
+          node --input-type=module -e "
+            const root = await fetch('http://127.0.0.1:3000/');
+            const html = await root.text();
+            if (!root.ok || !html.includes('Köln') || !html.includes('leaflet')) throw new Error('Startseite fehlerhaft');
+            const health = await fetch('http://127.0.0.1:3000/health');
+            if (!health.ok) throw new Error('Healthcheck fehlgeschlagen');
+            const pois = await fetch('http://127.0.0.1:3000/api/pois');
+            if (!pois.ok || !Array.isArray(await pois.json())) throw new Error('POI-API fehlerhaft');
+            console.log('Smoke-Tests erfolgreich');
+          "
