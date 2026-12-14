@@ -8,6 +8,21 @@ app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use(express.json({ limit: "100kb" }));
 
+// Kategorien werden zentral definiert; POIs speichern ihre stabile categoryId.
+const DEFAULT_CATEGORIES = [
+  { id: "sehenswuerdigkeit", name: "Sehenswürdigkeit", color: "#d97706", icon: "🏛️" },
+  { id: "park", name: "Park", color: "#16a34a", icon: "🌳" },
+  { id: "restaurant", name: "Restaurant", color: "#ea580c", icon: "🍽️" },
+  { id: "cafe", name: "Café", color: "#92400e", icon: "☕" },
+  { id: "kultur", name: "Kultur", color: "#9333ea", icon: "🎭" },
+  { id: "bildung", name: "Bildung", color: "#2563eb", icon: "🎓" },
+  { id: "sonstiges", name: "Sonstiges", color: "#64748b", icon: "📍" }
+];
+const LEGACY_CATEGORY_MAP = {
+  "Essen & Trinken": "restaurant", "Kultur": "kultur", "Natur": "park",
+  "Freizeit": "sehenswuerdigkeit", "Sonstiges": "sonstiges"
+};
+
 // Eine erweiterbare JSON-Datei für sämtliche persistenten App-Daten.
 const dataDir = path.join(__dirname, "data");
 const dataFile = path.join(dataDir, "app-data.json");
@@ -26,6 +41,32 @@ async function readAppData() {
   const data = JSON.parse(await fs.readFile(dataFile, "utf8"));
   if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.pois)) {
     throw new Error("App-Datendatei hat ein ungültiges Format.");
+  }
+  let changed = false;
+  if (!Array.isArray(data.categories) || !data.categories.length) {
+    data.categories = DEFAULT_CATEGORIES;
+    changed = true;
+  }
+  const validIds = new Set(data.categories.map(category => category.id));
+  const defaultId = data.categories.find(category => category.id === "sonstiges")?.id || data.categories[0].id;
+  for (const poi of data.pois) {
+    if (!poi.categoryId || !validIds.has(poi.categoryId)) {
+      const mappedId = LEGACY_CATEGORY_MAP[poi.category] || defaultId;
+      poi.categoryId = validIds.has(mappedId) ? mappedId : defaultId;
+      changed = true;
+    }
+    const category = data.categories.find(item => item.id === poi.categoryId);
+    if (category && (poi.category !== category.name || poi.categoryColor !== category.color || poi.categoryIcon !== category.icon)) {
+      poi.category = category.name;
+      poi.categoryColor = category.color;
+      poi.categoryIcon = category.icon;
+      changed = true;
+    }
+  }
+  if (changed) {
+    const tempFile = dataFile + ".tmp";
+    await fs.writeFile(tempFile, JSON.stringify(data, null, 2) + "\n", "utf8");
+    await fs.rename(tempFile, dataFile);
   }
   return data;
 }
@@ -46,13 +87,18 @@ function cleanText(value, maxLength) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
 
-function validatePoi(body) {
+function validatePoi(body, categories = DEFAULT_CATEGORIES) {
   const title = cleanText(body.title, 120);
   const description = cleanText(body.description, 2000);
   const address = cleanText(body.address, 300);
   const author = cleanText(body.author, 100);
-  const allowedCategories = ["Essen & Trinken", "Kultur", "Natur", "Freizeit", "Sonstiges"];
-  const category = allowedCategories.includes(body.category) ? body.category : "Sonstiges";
+  const categoryId = cleanText(body.categoryId, 80);
+  const legacyCategory = cleanText(body.category, 80);
+  const category = categories.find(item => item.id === categoryId)
+    || categories.find(item => item.name === legacyCategory)
+    || categories.find(item => item.id === LEGACY_CATEGORY_MAP[legacyCategory])
+    || categories.find(item => item.id === "sonstiges")
+    || categories[0];
   const lat = Number(body.lat);
   const lng = Number(body.lng);
 
@@ -60,7 +106,7 @@ function validatePoi(body) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
     return { error: "Die ausgewählte Kartenposition ist ungültig." };
   }
-  return { poi: { title, description, address, author, category, lat, lng } };
+  return { poi: { title, description, address, author, categoryId: category.id, category: category.name, categoryColor: category.color, categoryIcon: category.icon, lat, lng } };
 }
 
 app.get("/", (_req, res) => {
@@ -85,15 +131,20 @@ app.get("/health", async (_req, res) => {
   }
 });
 
+app.get("/api/categories", async (_req, res, next) => {
+  try { res.json((await readAppData()).categories); } catch (error) { next(error); }
+});
+
 app.get("/api/pois", async (_req, res, next) => {
   try { res.json(await readPois()); } catch (error) { next(error); }
 });
 
 app.post("/api/pois", async (req, res, next) => {
   try {
-    const checked = validatePoi(req.body || {});
+    const appData = await readAppData();
+    const checked = validatePoi(req.body || {}, appData.categories);
     if (checked.error) return res.status(400).json({ error: checked.error });
-    const pois = await readPois();
+    const pois = appData.pois;
     const now = new Date().toISOString();
     const poi = { id: crypto.randomUUID(), ...checked.poi, createdAt: now, updatedAt: now };
     pois.push(poi);
@@ -104,9 +155,10 @@ app.post("/api/pois", async (req, res, next) => {
 
 app.put("/api/pois/:id", async (req, res, next) => {
   try {
-    const checked = validatePoi(req.body || {});
+    const appData = await readAppData();
+    const checked = validatePoi(req.body || {}, appData.categories);
     if (checked.error) return res.status(400).json({ error: checked.error });
-    const pois = await readPois();
+    const pois = appData.pois;
     const index = pois.findIndex(poi => poi.id === req.params.id);
     if (index < 0) return res.status(404).json({ error: "POI nicht gefunden." });
     pois[index] = { ...pois[index], ...checked.poi, updatedAt: new Date().toISOString() };
