@@ -25,9 +25,13 @@
     .search-results { position:absolute;z-index:1500;top:calc(100% + 9px);left:0;right:0;max-height:min(65vh,520px);overflow:auto;background:white;border:1px solid #e1e8e2;border-radius:13px;box-shadow:0 8px 28px #16271d24;display:none;padding:8px; }
     .search-results.open { display:block; }.search-group-title { padding:7px 8px 5px;color:#748078;font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase; }
     .search-result { display:block;width:100%;border:0;border-radius:9px;padding:9px 8px;text-align:left;background:white;cursor:pointer;color:#24352b; }.search-result:hover { background:#f0f6f1; }
-    .search-result strong { display:block;font-size:12px; }.search-result span { display:block;margin-top:3px;color:#7a867e;font-size:10px;line-height:1.35; }.search-empty { padding:10px;color:#7a867e;font-size:11px; }
+    .search-result-title { display:block;width:100%;padding:0;border:0;background:transparent;text-align:left;cursor:pointer; }.search-result strong { display:block;font-size:12px; }.search-result span { display:block;margin-top:3px;color:#7a867e;font-size:10px;line-height:1.35; }.search-empty { padding:10px;color:#7a867e;font-size:11px; }
     .places-sidebar { position:absolute;z-index:550;left:16px;top:16px;bottom:16px;width:min(330px,calc(100% - 32px));display:flex;flex-direction:column;background:#fffffffa;border:1px solid #e1e8e2;border-radius:15px;box-shadow:0 5px 22px #16271d20;transform:translateX(calc(-100% - 24px));transition:transform .2s ease;overflow:hidden; }
-    .places-sidebar.open { transform:translateX(0); }.places-head { display:flex;align-items:center;justify-content:space-between;padding:14px 15px;border-bottom:1px solid #edf1ed; }.places-head strong { font-size:14px; }.places-list { overflow:auto;padding:7px; }.place-item { display:block;width:100%;padding:11px;border:0;border-radius:10px;text-align:left;background:white;cursor:pointer; }.place-item:hover { background:#f0f6f1; }.place-item strong { display:block;font-size:12px;color:#24352b; }.place-item span { display:block;margin-top:4px;color:#78847c;font-size:10px;line-height:1.4; }.places-empty { padding:14px;color:#78847c;font-size:12px;line-height:1.5; }
+    .places-sidebar.open { transform:translateX(0); }.places-head { display:flex;align-items:center;justify-content:space-between;padding:14px 15px;border-bottom:1px solid #edf1ed; }.places-head strong { font-size:14px; }.places-list { overflow:auto;padding:7px; }.place-item { display:block;width:100%;padding:11px;border:0;border-radius:10px;text-align:left;background:white;cursor:pointer; }.place-item:hover { background:#f0f6f1; }.place-item .search-result-title { display:block;width:100%;padding:0;border:0;background:transparent;text-align:left;cursor:pointer; }.place-item strong { display:block;font-size:12px;color:#24352b; }.place-item span { display:block;margin-top:4px;color:#78847c;font-size:10px;line-height:1.4; }.places-empty { padding:14px;color:#78847c;font-size:12px;line-height:1.5; }
+.route-action { margin-top:7px;border:0;border-radius:7px;padding:6px 9px;background:#e8f4ed;color:#14633d;font:inherit;font-size:10px;font-weight:750;cursor:pointer; }
+.route-panel { position:absolute;z-index:650;right:16px;top:16px;width:min(310px,calc(100% - 32px));padding:13px;background:#fff;border:1px solid #e1e8e2;border-radius:14px;box-shadow:0 6px 24px #16271d22;display:none; }
+.route-panel.open { display:block; }.route-panel-head { display:flex;align-items:center;justify-content:space-between;gap:8px; }.route-panel-head strong { font-size:13px; }.route-panel select { width:100%;margin-top:10px;padding:9px;border:1px solid #dce5de;border-radius:9px;background:white;font:inherit;font-size:12px; }
+.route-status { margin-top:9px;color:#536158;font-size:11px;line-height:1.5; }.route-hide { border:0;background:#eef2ef;border-radius:8px;padding:6px 9px;font:inherit;font-size:10px;font-weight:700;cursor:pointer; }
     .filter-panel { position:absolute;z-index:700;right:16px;top:16px;width:min(290px,calc(100% - 32px));max-height:min(65vh,460px);overflow:auto;padding:14px;background:#fff;border:1px solid #e1e8e2;border-radius:14px;box-shadow:0 6px 24px #16271d22;display:none; }
     .filter-panel.open { display:block; }.filter-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-size:13px;font-weight:750; }.filter-list { display:grid;gap:8px; }.filter-option { display:flex;align-items:center;gap:9px;font-size:12px;color:#34443a;cursor:pointer; }.filter-option input { accent-color:#16794a; }.filter-swatch { display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;color:white;font-size:15px; }
     .filter-actions { display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid #edf1ed; }.filter-actions button { border:0;background:transparent;color:#16794a;font:inherit;font-size:11px;font-weight:700;cursor:pointer; }
@@ -78,6 +82,11 @@
       <div class="filter-list" id="filterList"></div>
       <div class="filter-actions"><button id="selectAllCategories" type="button">Alle auswählen</button><button id="clearCategories" type="button">Keine auswählen</button></div>
     </section>
+    <section class="route-panel" id="routePanel" aria-label="Routenplanung">
+      <div class="route-panel-head"><strong>🧭 Route planen</strong><button class="route-hide" id="hideRoute" type="button">Route ausblenden</button></div>
+      <select id="routeMode" aria-label="Verkehrsmittel"><option value="walking">Zu Fuß</option><option value="cycling">Fahrrad</option><option value="driving">Auto</option></select>
+      <div class="route-status" id="routeStatus">Wähle ein Ziel auf der Karte.</div>
+    </section>
     <div class="mode-banner" id="modeBanner">Klicke auf die Karte, um den neuen Ort zu platzieren</div>
   </main>
 
@@ -116,6 +125,8 @@
     const visibleCategories = new Set();
     let addressSearchTimer = null;
     let addressSearchSequence = 0;
+    let activeRouteLayer = null;
+    let activeRouteDestination = null;
     function markerIcon(categoryId) {
       const category = categories.find(item => item.id === categoryId) || categories.find(item => item.id === "sonstiges");
       const color = category?.color || "#64748b";
@@ -212,7 +223,8 @@
         '<p class="popup-meta">' + escapeHtml(poi.categoryIcon || '📍') + ' ' + escapeHtml(poi.category || 'Sonstiges') + '</p>' +
         '<p class="popup-meta">📍 ' + escapeHtml(poi.address) + '</p>' +
         '<p class="popup-meta">Hinzugefügt von ' + escapeHtml(poi.author) + '</p>' +
-        '<div class="popup-actions"><button class="secondary-btn edit-action" type="button">Bearbeiten</button><button class="danger-btn delete-action" type="button">Löschen</button></div>';
+        '<div class="popup-actions"><button class="route-action route-poi-action" type="button">Route hierher</button><button class="secondary-btn edit-action" type="button">Bearbeiten</button><button class="danger-btn delete-action" type="button">Löschen</button></div>';
+      wrapper.querySelector('.route-poi-action').addEventListener('click', () => planRoute({lat:poi.lat,lon:poi.lng,name:poi.title}));
       wrapper.querySelector('.edit-action').addEventListener('click', () => { map.closePopup(); openModal(poi); });
       wrapper.querySelector('.delete-action').addEventListener('click', async () => {
         if (!window.confirm('Möchtest du den POI „' + poi.title + '“ wirklich löschen?')) return;
@@ -245,9 +257,9 @@
       const list = document.getElementById('placesList');
       const sorted = [...allPois].sort((a,b) => a.title.localeCompare(b.title, 'de'));
       list.innerHTML = sorted.length ? sorted.map(poi =>
-        '<button class="place-item" type="button" data-poi-id="' + escapeHtml(poi.id) + '"><strong>' + escapeHtml(poi.title) + '</strong><span>' +
-        escapeHtml(poi.categoryIcon || '📍') + ' ' + escapeHtml(poi.category || 'Sonstiges') + ' · ' + escapeHtml(poi.address) + '</span></button>'
+        '<div class="place-item"><button class="search-result-title" type="button" data-poi-id="' + escapeHtml(poi.id) + '"><strong>' + escapeHtml(poi.title) + '</strong><span>' + escapeHtml(poi.categoryIcon || '📍') + ' ' + escapeHtml(poi.category || 'Sonstiges') + ' · ' + escapeHtml(poi.address) + '</span></button><button class="route-action" type="button" data-route-poi="' + escapeHtml(poi.id) + '">Route hierher</button></div>'
       ).join('') : '<div class="places-empty">Noch keine eigenen Orte gespeichert. Über „Neuer POI“ kannst du einen hinzufügen.</div>';
+      list.querySelectorAll('[data-route-poi]').forEach(button => button.addEventListener('click', () => { const poi = allPois.find(item => item.id === button.dataset.routePoi); if (poi) planRoute({lat:poi.lat,lon:poi.lng,name:poi.title}); }));
       list.querySelectorAll('[data-poi-id]').forEach(button => button.addEventListener('click', () => {
         const poi = allPois.find(item => item.id === button.dataset.poiId);
         const marker = poi && markers.get(poi.id);
@@ -273,16 +285,16 @@
       const panel = document.getElementById('searchResults');
       if (!query) { panel.classList.remove('open'); panel.innerHTML = ''; return; }
       const poiHtml = pois.length ? pois.map(poi =>
-        '<button class="search-result" type="button" data-local-id="' + escapeHtml(poi.id) + '"><strong>' + escapeHtml(poi.title) + '</strong><span>' +
-        escapeHtml(poi.categoryIcon || '📍') + ' ' + escapeHtml(poi.category || 'Sonstiges') + ' · ' + escapeHtml(poi.address) + '</span></button>'
+        '<div class="search-result"><button class="search-result-title" type="button" data-local-id="' + escapeHtml(poi.id) + '"><strong>' + escapeHtml(poi.title) + '</strong><span>' + escapeHtml(poi.categoryIcon || '📍') + ' ' + escapeHtml(poi.category || 'Sonstiges') + ' · ' + escapeHtml(poi.address) + '</span></button><button class="route-action" type="button" data-route-local="' + escapeHtml(poi.id) + '">Route hierher</button></div>'
       ).join('') : '<div class="search-empty">Keine passenden eigenen Orte.</div>';
       const addressHtml = addresses.length ? addresses.map((item,index) =>
-        '<button class="search-result" type="button" data-address-index="' + index + '"><strong>' + escapeHtml(item.name || item.display_name || 'Ort') + '</strong><span>' +
-        escapeHtml(item.display_name || '') + '</span></button>'
+        '<div class="search-result"><button class="search-result-title" type="button" data-address-index="' + index + '"><strong>' + escapeHtml(item.name || item.display_name || 'Ort') + '</strong><span>' + escapeHtml(item.display_name || '') + '</span></button><button class="route-action" type="button" data-route-address="' + index + '">Route hierher</button></div>'
       ).join('') : '<div class="search-empty">Keine passenden Adressen gefunden.</div>';
       panel.innerHTML = '<div class="search-group-title">Meine Orte</div>' + poiHtml +
         '<div class="search-group-title">Adressen & Orte</div>' + addressHtml;
       panel.classList.add('open');
+      panel.querySelectorAll('[data-route-local]').forEach(button => button.addEventListener('click', () => { const poi = allPois.find(item => item.id === button.dataset.routeLocal); if (poi) planRoute({lat:poi.lat,lon:poi.lng,name:poi.title}); panel.classList.remove('open'); }));
+      panel.querySelectorAll('[data-route-address]').forEach(button => button.addEventListener('click', () => { const item = addresses[Number(button.dataset.routeAddress)]; if (item) planRoute({lat:Number(item.lat),lon:Number(item.lon),name:item.name || item.display_name}); panel.classList.remove('open'); }));
       panel.querySelectorAll('[data-local-id]').forEach(button => button.addEventListener('click', () => {
         const poi = allPois.find(item => item.id === button.dataset.localId);
         if (!poi) return;
@@ -300,6 +312,53 @@
         panel.classList.remove('open');
       }));
     }
+    function setRouteStatus(message, isError = false) { const status = document.getElementById('routeStatus'); status.textContent = message; status.style.color = isError ? '#b42318' : '#536158'; }
+    function hideRoute() { if (activeRouteLayer) map.removeLayer(activeRouteLayer); activeRouteLayer = null; activeRouteDestination = null; document.getElementById('routePanel').classList.remove('open'); }
+    function getBrowserLocation() {
+      return new Promise((resolve,reject) => {
+        if (!navigator.geolocation) return reject(new Error('Dein Browser unterstützt keine Standortfreigabe.'));
+        navigator.geolocation.getCurrentPosition(
+          position => resolve({lat:position.coords.latitude,lon:position.coords.longitude}),
+          error => {
+            if (error.code === error.PERMISSION_DENIED) reject(new Error('Standortzugriff wurde verweigert. Erlaube den Standortzugriff in den Browser-Einstellungen und versuche es erneut.'));
+            else if (error.code === error.POSITION_UNAVAILABLE) reject(new Error('Dein Standort ist momentan nicht verfügbar. Bitte prüfe GPS bzw. die Standortdienste.'));
+            else if (error.code === error.TIMEOUT) reject(new Error('Die Standortermittlung hat zu lange gedauert. Bitte versuche es erneut.'));
+            else reject(new Error('Dein Standort konnte nicht ermittelt werden.'));
+          }, {enableHighAccuracy:true,timeout:12000,maximumAge:30000}
+        );
+      });
+    }
+    async function planRoute(destination) {
+      if (!Number.isFinite(destination.lat) || !Number.isFinite(destination.lon)) { window.alert('Für dieses Ziel sind keine gültigen Koordinaten verfügbar.'); return; }
+      activeRouteDestination = destination;
+      document.getElementById('routePanel').classList.add('open');
+      setRouteStatus('Dein Standort wird ermittelt …');
+      try {
+        const origin = await getBrowserLocation();
+        const mode = document.getElementById('routeMode').value;
+        setRouteStatus('Route wird berechnet …');
+        const params = new URLSearchParams({mode,startLat:String(origin.lat),startLon:String(origin.lon),endLat:String(destination.lat),endLon:String(destination.lon)});
+        const response = await fetch('/api/route?' + params.toString());
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Die Route konnte nicht berechnet werden.');
+        if (activeRouteLayer) map.removeLayer(activeRouteLayer);
+        activeRouteLayer = L.geoJSON(result.geometry,{style:{color:'#16794a',weight:6,opacity:0.88,lineCap:'round',lineJoin:'round'}}).addTo(map);
+        const bounds = activeRouteLayer.getBounds();
+        if (bounds.isValid()) map.fitBounds(bounds.pad(0.14),{maxZoom:16});
+        const km = result.distance / 1000;
+        const distanceText = km < 1 ? Math.round(result.distance) + ' m' : km.toLocaleString('de-DE',{maximumFractionDigits:1}) + ' km';
+        const minutes = Math.max(1,Math.round(result.duration / 60));
+        const durationText = minutes >= 60 ? Math.floor(minutes/60) + ' Std. ' + (minutes%60) + ' Min.' : minutes + ' Min.';
+        setRouteStatus('Nach ' + (destination.name || 'Ziel') + ' · ' + distanceText + ' · ca. ' + durationText + '.');
+      } catch (error) {
+        setRouteStatus(error.message,true);
+        if (activeRouteLayer) map.removeLayer(activeRouteLayer);
+        activeRouteLayer = null;
+      }
+    }
+    document.getElementById('routeMode').addEventListener('change',() => { if (activeRouteDestination) planRoute(activeRouteDestination); });
+    document.getElementById('hideRoute').addEventListener('click',hideRoute);
+
     async function searchEverywhere() {
       const query = document.getElementById('poiSearch').value.trim();
       const seq = ++addressSearchSequence;
