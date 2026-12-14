@@ -1,3 +1,47 @@
 {
+  "categories": [
+    {
+      "id": "sehenswuerdigkeit",
+      "name": "Sehenswürdigkeit",
+      "color": "#d97706",
+      "icon": "🏛️"
+    },
+    {
+      "id": "park",
+      "name": "Park",
+      "color": "#16a34a",
+      "icon": "🌳"
+    },
+    {
+      "id": "restaurant",
+      "name": "Restaurant",
+      "color": "#ea580c",
+      "icon": "🍽️"
+    },
+    {
+      "id": "cafe",
+      "name": "Café",
+      "color": "#92400e",
+      "icon": "☕"
+    },
+    {
+      "id": "kultur",
+      "name": "Kultur",
+      "color": "#9333ea",
+      "icon": "🎭"
+    },
+    {
+      "id": "bildung",
+      "name": "Bildung",
+      "color": "#2563eb",
+      "icon": "🎓"
+    },
+    {
+      "id": "sonstiges",
+      "name": "Sonstiges",
+      "color": "#64748b",
+      "icon": "📍"
+    }
+  ],
   "pois": []
 }
