@@ -35,6 +35,10 @@ jobs:
             if (!root.ok || !html.includes('Köln') || !html.includes('leaflet')) throw new Error('Startseite fehlerhaft');
             const health = await fetch('http://127.0.0.1:3000/health');
             if (!health.ok) throw new Error('Healthcheck fehlgeschlagen');
+            const categoriesResponse = await fetch('http://127.0.0.1:3000/api/categories');
+            const categories = await categoriesResponse.json();
+            if (!categoriesResponse.ok || !Array.isArray(categories) || categories.length < 6) throw new Error('Kategorie-API fehlerhaft');
+            if (!categories.every(c => c.id && c.name && c.color && c.icon)) throw new Error('Kategorie-Daten unvollständig');
             const pois = await fetch('http://127.0.0.1:3000/api/pois');
             if (!pois.ok || !Array.isArray(await pois.json())) throw new Error('POI-API fehlerhaft');
             console.log('Smoke-Tests erfolgreich');
