@@ -163,7 +163,7 @@ app.post("/api/tours", async (req, res, next) => {
     const tour = { id: crypto.randomUUID(), ...checked.tour, createdAt: now, updatedAt: now };
     data.tours.push(tour);
     const tempFile = dataFile + ".tmp";
-    await fs.writeFile(tempFile, JSON.stringify(data, null, 2) + "\\n", "utf8");
+    await fs.writeFile(tempFile, JSON.stringify(data, null, 2) + "\n", "utf8");
     await fs.rename(tempFile, dataFile);
     res.status(201).json({ ...tour, pois: tour.poiIds.map(id => data.pois.find(poi => poi.id === id)) });
   } catch (error) { next(error); }
@@ -178,7 +178,7 @@ app.put("/api/tours/:id", async (req, res, next) => {
     if (checked.error) return res.status(400).json({ error: checked.error });
     data.tours[index] = { ...data.tours[index], ...checked.tour, updatedAt: new Date().toISOString() };
     const tempFile = dataFile + ".tmp";
-    await fs.writeFile(tempFile, JSON.stringify(data, null, 2) + "\\n", "utf8");
+    await fs.writeFile(tempFile, JSON.stringify(data, null, 2) + "\n", "utf8");
     await fs.rename(tempFile, dataFile);
     const tour = data.tours[index];
     res.json({ ...tour, pois: tour.poiIds.map(id => data.pois.find(poi => poi.id === id)) });
@@ -192,7 +192,7 @@ app.delete("/api/tours/:id", async (req, res, next) => {
     if (remaining.length === data.tours.length) return res.status(404).json({ error: "Tour nicht gefunden." });
     data.tours = remaining;
     const tempFile = dataFile + ".tmp";
-    await fs.writeFile(tempFile, JSON.stringify(data, null, 2) + "\\n", "utf8");
+    await fs.writeFile(tempFile, JSON.stringify(data, null, 2) + "\n", "utf8");
     await fs.rename(tempFile, dataFile);
     res.status(204).end();
   } catch (error) { next(error); }
@@ -239,7 +239,7 @@ app.delete("/api/pois/:id", async (req, res, next) => {
     data.pois = remaining;
     data.tours = data.tours.map(tour => ({ ...tour, poiIds: tour.poiIds.filter(id => id !== req.params.id) })).filter(tour => tour.poiIds.length >= 2);
     const tempFile = dataFile + ".tmp";
-    await fs.writeFile(tempFile, JSON.stringify(data, null, 2) + "\\n", "utf8");
+    await fs.writeFile(tempFile, JSON.stringify(data, null, 2) + "\n", "utf8");
     await fs.rename(tempFile, dataFile);
     res.status(204).end();
   } catch (error) { next(error); }
