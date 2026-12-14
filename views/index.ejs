@@ -348,12 +348,12 @@
     async function tellStory(poi) {
       const widget=document.getElementById('storyWidget'),content=document.getElementById('storyContent');
       if(storyController)storyController.abort();
-      storyController=new AbortController();
+      const controller=new AbortController();storyController=controller;
       document.getElementById('storyTitle').textContent='✨ '+poi.title;
       content.classList.remove('error');content.textContent='Die Reiseführerin denkt nach …';
       widget.classList.add('open');
       try {
-        const response=await fetch('/api/story/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:poi.title,description:poi.description||'',category:poi.category||'Sonstiges',address:poi.address,city:'Köln'}),signal:storyController.signal});
+        const response=await fetch('/api/story/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:poi.title,description:poi.description||'',category:poi.category||'Sonstiges',address:poi.address,city:'Köln'}),signal:controller.signal});
         if(!response.ok){
           const error=await response.json().catch(()=>({}));
           throw new Error(error.error||'Die Geschichte konnte nicht geladen werden.');
@@ -376,7 +376,7 @@
       } catch(error) {
         if(error.name==='AbortError')return;
         content.classList.add('error');content.textContent=error.message||'Die Geschichte konnte nicht erstellt werden.';
-      } finally { storyController=null; }
+      } finally { if(storyController===controller)storyController=null; }
     }
 
     function setRouteStatus(message, isError = false) { const status = document.getElementById('routeStatus'); status.textContent = message; status.style.color = isError ? '#b42318' : '#536158'; }
