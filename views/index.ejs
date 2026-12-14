@@ -7,7 +7,8 @@
   <meta name="description" content="Die Stadtkarte für Köln – entdecke und teile interessante Orte.">
   <title><%= title || "Köln entdecken" %></title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""
+    onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'">
   <style>
     :root { color-scheme:light; font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:#17211d; background:#f5f7f6; }
     * { box-sizing:border-box; }
@@ -68,8 +69,13 @@
     </section>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""
+    onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'"></script>
   <script>
+    if (!window.L) {
+      document.getElementById('map').innerHTML = '<div style="max-width:460px;margin:12vh auto;padding:24px;text-align:center;background:white;border-radius:16px;font:14px/1.6 system-ui;color:#26372d"><strong style="font-size:18px">Die Karte konnte nicht geladen werden.</strong><br>Bitte Internetverbindung prüfen oder Seite neu laden.</div>';
+      throw new Error('Leaflet konnte von keinem CDN geladen werden.');
+    }
     const cologne = [50.9413, 6.9583];
     const map = L.map('map', { center:cologne, zoom:13, zoomControl:false, scrollWheelZoom:true });
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
