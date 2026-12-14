@@ -43,6 +43,7 @@ async function readAppData() {
     throw new Error("App-Datendatei hat ein ungültiges Format.");
   }
   let changed = false;
+  if (!Array.isArray(data.tours)) { data.tours = []; changed = true; }
   if (!Array.isArray(data.categories) || !data.categories.length) {
     data.categories = DEFAULT_CATEGORIES;
     changed = true;
@@ -135,6 +136,68 @@ app.get("/api/categories", async (_req, res, next) => {
   try { res.json((await readAppData()).categories); } catch (error) { next(error); }
 });
 
+app.get("/api/tours", async (_req, res, next) => {
+  try {
+    const data = await readAppData();
+    res.json(data.tours.map(tour => ({ ...tour, pois: tour.poiIds.map(id => data.pois.find(poi => poi.id === id)).filter(Boolean) })));
+  } catch (error) { next(error); }
+});
+
+function validateTour(body, pois) {
+  const name = cleanText(body.name, 120);
+  const mode = cleanText(body.mode, 20);
+  const poiIds = Array.isArray(body.poiIds) ? [...new Set(body.poiIds.filter(id => typeof id === "string"))] : [];
+  if (!name) return { error: "Bitte einen Tour-Namen eingeben." };
+  if (!["walking", "cycling", "driving"].includes(mode)) return { error: "Bitte eine gültige Fortbewegungsart wählen." };
+  if (poiIds.length < 2) return { error: "Eine Tour benötigt mindestens zwei unterschiedliche POIs." };
+  if (poiIds.some(id => !pois.some(poi => poi.id === id))) return { error: "Mindestens ein ausgewählter POI existiert nicht mehr." };
+  return { tour: { name, mode, poiIds } };
+}
+
+app.post("/api/tours", async (req, res, next) => {
+  try {
+    const data = await readAppData();
+    const checked = validateTour(req.body || {}, data.pois);
+    if (checked.error) return res.status(400).json({ error: checked.error });
+    const now = new Date().toISOString();
+    const tour = { id: crypto.randomUUID(), ...checked.tour, createdAt: now, updatedAt: now };
+    data.tours.push(tour);
+    const tempFile = dataFile + ".tmp";
+    await fs.writeFile(tempFile, JSON.stringify(data, null, 2) + "\\n", "utf8");
+    await fs.rename(tempFile, dataFile);
+    res.status(201).json({ ...tour, pois: tour.poiIds.map(id => data.pois.find(poi => poi.id === id)) });
+  } catch (error) { next(error); }
+});
+
+app.put("/api/tours/:id", async (req, res, next) => {
+  try {
+    const data = await readAppData();
+    const index = data.tours.findIndex(tour => tour.id === req.params.id);
+    if (index < 0) return res.status(404).json({ error: "Tour nicht gefunden." });
+    const checked = validateTour(req.body || {}, data.pois);
+    if (checked.error) return res.status(400).json({ error: checked.error });
+    data.tours[index] = { ...data.tours[index], ...checked.tour, updatedAt: new Date().toISOString() };
+    const tempFile = dataFile + ".tmp";
+    await fs.writeFile(tempFile, JSON.stringify(data, null, 2) + "\\n", "utf8");
+    await fs.rename(tempFile, dataFile);
+    const tour = data.tours[index];
+    res.json({ ...tour, pois: tour.poiIds.map(id => data.pois.find(poi => poi.id === id)) });
+  } catch (error) { next(error); }
+});
+
+app.delete("/api/tours/:id", async (req, res, next) => {
+  try {
+    const data = await readAppData();
+    const remaining = data.tours.filter(tour => tour.id !== req.params.id);
+    if (remaining.length === data.tours.length) return res.status(404).json({ error: "Tour nicht gefunden." });
+    data.tours = remaining;
+    const tempFile = dataFile + ".tmp";
+    await fs.writeFile(tempFile, JSON.stringify(data, null, 2) + "\\n", "utf8");
+    await fs.rename(tempFile, dataFile);
+    res.status(204).end();
+  } catch (error) { next(error); }
+});
+
 app.get("/api/pois", async (_req, res, next) => {
   try { res.json(await readPois()); } catch (error) { next(error); }
 });
@@ -172,7 +235,12 @@ app.delete("/api/pois/:id", async (req, res, next) => {
     const pois = await readPois();
     const remaining = pois.filter(poi => poi.id !== req.params.id);
     if (remaining.length === pois.length) return res.status(404).json({ error: "POI nicht gefunden." });
-    await writePois(remaining);
+    const data = await readAppData();
+    data.pois = remaining;
+    data.tours = data.tours.map(tour => ({ ...tour, poiIds: tour.poiIds.filter(id => id !== req.params.id) })).filter(tour => tour.poiIds.length >= 2);
+    const tempFile = dataFile + ".tmp";
+    await fs.writeFile(tempFile, JSON.stringify(data, null, 2) + "\\n", "utf8");
+    await fs.rename(tempFile, dataFile);
     res.status(204).end();
   } catch (error) { next(error); }
 });
